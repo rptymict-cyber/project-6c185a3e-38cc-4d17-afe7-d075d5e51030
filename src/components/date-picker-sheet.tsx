@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ko } from "date-fns/locale";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Calendar } from "@/components/ui/calendar";
 
 /**
@@ -39,6 +39,10 @@ export interface DatePickerSheetProps {
     compareIso: string;
     onConfirm: (baseIso: string, compareIso: string) => void;
   };
+  /** "오늘" 기준일 (예: 예측 화면의 시나리오 날짜). 미지정 시 기기 날짜 */
+  todayIso?: string;
+  /** pair 모드에서 선택 불가 날짜를 눌렀을 때 보여줄 사유 */
+  disabledReason?: (iso: string) => string | null;
 }
 
 const WEEK_KO = ["일", "월", "화", "수", "목", "금", "토"];
@@ -79,6 +83,8 @@ export function DatePickerSheet({
   showToday = true,
   confirmOnSelect = false,
   pair,
+  todayIso,
+  disabledReason,
 }: DatePickerSheetProps) {
   const has = hasDataFor ?? (() => true);
   const [draft, setDraft] = useState<string>(selected);
@@ -110,7 +116,7 @@ export function DatePickerSheet({
     onOpenChange(false);
   };
 
-  const todayStr = toISO(new Date());
+  const todayStr = todayIso ?? toISO(new Date());
   const draftDate = draft ? fromISO(draft) : undefined;
 
   const goToday = () => {
@@ -123,10 +129,8 @@ export function DatePickerSheet({
   const isDisabled = (date: Date): boolean => {
     const dOnly = new Date(date);
     dOnly.setHours(0, 0, 0, 0);
-    const t = new Date();
-    t.setHours(0, 0, 0, 0);
-    if (!allowFuture && dOnly.getTime() > t.getTime()) return true;
     const iso = toISO(dOnly);
+    if (!allowFuture && iso > todayStr) return true;
     if (minIso && iso < minIso) return true;
     if (maxIso && iso > maxIso) return true;
     return !has(iso);
@@ -182,7 +186,7 @@ export function DatePickerSheet({
       <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col rounded-t-2xl p-0 [&>button:first-of-type]:hidden">
         {/* Header */}
         <div className="relative flex shrink-0 items-center justify-center px-5 pt-5">
-          <h2 className="text-center text-subtitle font-bold text-foreground">{title}</h2>
+          <SheetTitle className="text-center text-subtitle font-bold text-foreground">{title}</SheetTitle>
           <button
             style={{ position: "absolute", right: 12 }}
             aria-label="닫기"
@@ -245,7 +249,11 @@ export function DatePickerSheet({
             onDayClick={
               pair
                 ? (d, m) => {
-                    if (m.disabled || m.outside) return;
+                    if (m.outside) return;
+                    if (m.disabled) {
+                      setWarn(disabledReason?.(toISO(d)) ?? "선택할 수 없는 날짜예요");
+                      return;
+                    }
                     pickPair(toISO(d));
                   }
                 : undefined
@@ -264,7 +272,17 @@ export function DatePickerSheet({
                         <button
                           {...props}
                           type="button"
-                          disabled={off}
+                          disabled={!!modifiers.outside}
+                          aria-disabled={off}
+                          onClick={(e) => {
+                            if (modifiers.outside) return;
+                            if (modifiers.disabled) {
+                              e.preventDefault();
+                              setWarn(disabledReason?.(iso) ?? "선택할 수 없는 날짜예요");
+                              return;
+                            }
+                            props.onClick?.(e);
+                          }}
                           className="relative flex h-full w-full items-center justify-center text-base"
                         >
                           <span

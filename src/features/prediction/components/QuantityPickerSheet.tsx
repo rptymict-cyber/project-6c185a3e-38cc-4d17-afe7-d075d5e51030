@@ -1,83 +1,88 @@
-import { useEffect, useState } from "react";
-
+import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import { QUANTITY_MAX, QUANTITY_UNIT_PRESETS, QUANTITY_UNIT_STEP, type QuantityUnit } from "../quantityUnits";
+import { formatKgPrice, validateQuantityKg } from "../data/calc";
 import { PredictionSheetFrame, SheetPrimaryButton } from "./PredictionSheetFrame";
 
-/** 출하량(매입량) 시트 — 단위 kg 고정 */
+const PRESETS = [10, 50, 100, 200, 500, 1000];
+
+/** 출하량(매입량) — kg 입력만, 0 초과 1,000,000kg 이하, 소수 첫째 자리까지 */
 export function QuantityPickerSheet({
   open,
   onOpenChange,
   value,
-  unit,
-  onChange,
   heading,
+  notice,
+  onChange,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
-  value: number;
-  unit: QuantityUnit;
-  onChange: (value: number, unit: QuantityUnit) => void;
+  value: number | null;
   heading: string;
-  itemName?: string;
+  notice?: string | null;
+  onChange: (kg: number) => void;
 }) {
-  const [text, setText] = useState<string>("");
+  const [text, setText] = useState("");
+  const id = useId();
   useEffect(() => {
-    if (open) setText(unit === "kg" && value > 0 ? String(value) : "");
-  }, [open, value, unit]);
-
-  const n = parseInt(text, 10) || 0;
-  const step = QUANTITY_UNIT_STEP.kg;
-  const setN = (v: number) => setText(String(Math.max(0, Math.min(QUANTITY_MAX, v))));
+    if (open) setText(value != null ? String(value) : "");
+  }, [open, value]);
+  const check = validateQuantityKg(text);
+  const apply = () => check.ok && onChange(check.value);
 
   return (
     <PredictionSheetFrame
       open={open}
       onOpenChange={onOpenChange}
-      title={`${heading} 선택`}
+      title={`${heading} 입력`}
       footer={
-        <SheetPrimaryButton
-          disabled={n <= 0}
-          onClick={() => {
-            onChange(n, "kg");
-            onOpenChange(false);
-          }}
-        >
+        <SheetPrimaryButton disabled={!check.ok} onClick={apply}>
           적용
         </SheetPrimaryButton>
       }
     >
       <div className="px-4 py-4">
+        {notice ? <p className="mb-3 rounded-lg bg-[#FFF4E6] px-3 py-2 text-meta font-semibold text-[#B35C00]">{notice}</p> : null}
+        <label htmlFor={id} className="mb-1.5 block text-meta font-semibold text-[#495057]">
+          {heading} (kg)
+        </label>
         <div className="flex items-center gap-3">
           <input
+            id={id}
             type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
+            inputMode="decimal"
             value={text}
             placeholder="직접 입력"
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
-              setText(digits);
+            aria-invalid={!check.ok}
+            aria-describedby={`${id}-err`}
+            onChange={(e) => setText(e.target.value.replace(/[^\d.\-,]/g, "").slice(0, 12))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                apply();
+              }
             }}
-            className="h-14 min-w-0 flex-1 rounded-xl border border-[#E9ECEF] bg-white px-4 text-heading font-black tabular-nums text-foreground outline-none placeholder:text-body-lg placeholder:font-bold placeholder:text-[#ADB5BD] focus:border-[#3A8A3A]"
+            className={cn(
+              "h-14 min-w-0 flex-1 rounded-xl border bg-white px-4 text-heading font-black tabular-nums text-foreground outline-none placeholder:text-body-lg placeholder:font-bold placeholder:text-[#ADB5BD]",
+              check.ok || !text ? "border-[#E9ECEF] focus:border-[#3A8A3A]" : "border-[#E03B3B]",
+            )}
           />
           <span className="shrink-0 text-body font-bold text-foreground">kg</span>
         </div>
-
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {QUANTITY_UNIT_PRESETS.kg.map((p) => (
+        <p id={`${id}-err`} className="mt-1.5 min-h-5 text-meta font-semibold text-[#E03B3B]" role={check.ok ? undefined : "alert"}>
+          {check.ok ? "" : check.error}
+        </p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {PRESETS.map((p) => (
             <button
               key={p}
               type="button"
-              onClick={() => setN(p)}
+              onClick={() => setText(String(p))}
               className={cn(
-                "h-9 rounded-full border text-caption font-semibold",
-                n === p
-                  ? "border-[#3A8A3A] bg-[#F0F9F0] text-[#1F5C1F]"
-                  : "border-[#E9ECEF] bg-white text-[#495057]",
+                "h-10 rounded-full border text-caption font-semibold",
+                check.ok && check.value === p ? "border-[#3A8A3A] bg-[#F0F9F0] text-[#1F5C1F]" : "border-[#E9ECEF] bg-white text-[#495057]",
               )}
             >
-              {p.toLocaleString()}kg
+              {formatKgPrice(p)}kg
             </button>
           ))}
         </div>

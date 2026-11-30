@@ -39,6 +39,14 @@ import { Route as MarketWholesaleMarketRouteImport } from './routes/market.whole
 import { Route as NotificationsSettingsIndexRouteImport } from './routes/notifications.settings.index'
 import { Route as NotificationsSettingsRuleIdRouteImport } from './routes/notifications.settings.$ruleId'
 import { Route as NotificationsSettingsNewRouteImport } from './routes/notifications.settings.new'
+import { Route as PredictionSheetCompareDatesRouteImport } from './routes/prediction.sheet.compare-dates'
+import { Route as PredictionSheetCompareMarketsRouteImport } from './routes/prediction.sheet.compare-markets'
+import { Route as PredictionSheetCropRouteImport } from './routes/prediction.sheet.crop'
+import { Route as PredictionSheetMarketRouteImport } from './routes/prediction.sheet.market'
+import { Route as PredictionSheetQuantityRouteImport } from './routes/prediction.sheet.quantity'
+import { Route as PredictionSheetRangeRouteImport } from './routes/prediction.sheet.range'
+import { Route as PredictionSheetRecommendationRouteImport } from './routes/prediction.sheet.recommendation'
+import { Route as PredictionReportReportIdRouteImport } from './routes/prediction_.report.$reportId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -193,6 +201,50 @@ const NotificationsSettingsNewRoute =
     path: '/new',
     getParentRoute: () => NotificationsSettingsRoute,
   } as any)
+const PredictionSheetCompareDatesRoute =
+  PredictionSheetCompareDatesRouteImport.update({
+    id: '/sheet/compare-dates',
+    path: '/sheet/compare-dates',
+    getParentRoute: () => PredictionRoute,
+  } as any)
+const PredictionSheetCompareMarketsRoute =
+  PredictionSheetCompareMarketsRouteImport.update({
+    id: '/sheet/compare-markets',
+    path: '/sheet/compare-markets',
+    getParentRoute: () => PredictionRoute,
+  } as any)
+const PredictionSheetCropRoute = PredictionSheetCropRouteImport.update({
+  id: '/sheet/crop',
+  path: '/sheet/crop',
+  getParentRoute: () => PredictionRoute,
+} as any)
+const PredictionSheetMarketRoute = PredictionSheetMarketRouteImport.update({
+  id: '/sheet/market',
+  path: '/sheet/market',
+  getParentRoute: () => PredictionRoute,
+} as any)
+const PredictionSheetQuantityRoute = PredictionSheetQuantityRouteImport.update({
+  id: '/sheet/quantity',
+  path: '/sheet/quantity',
+  getParentRoute: () => PredictionRoute,
+} as any)
+const PredictionSheetRangeRoute = PredictionSheetRangeRouteImport.update({
+  id: '/sheet/range',
+  path: '/sheet/range',
+  getParentRoute: () => PredictionRoute,
+} as any)
+const PredictionSheetRecommendationRoute =
+  PredictionSheetRecommendationRouteImport.update({
+    id: '/sheet/recommendation',
+    path: '/sheet/recommendation',
+    getParentRoute: () => PredictionRoute,
+  } as any)
+const PredictionReportReportIdRoute =
+  PredictionReportReportIdRouteImport.update({
+    id: '/prediction_/report/$reportId',
+    path: '/prediction/report/$reportId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -205,7 +257,7 @@ export interface FileRoutesByFullPath {
   '/market-compare': typeof MarketCompareRoute
   '/news': typeof NewsRouteWithChildren
   '/notifications': typeof NotificationsRouteWithChildren
-  '/prediction': typeof PredictionRoute
+  '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/weather': typeof WeatherRoute
@@ -222,6 +274,14 @@ export interface FileRoutesByFullPath {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
+  '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/crop': typeof PredictionSheetCropRoute
+  '/prediction/sheet/market': typeof PredictionSheetMarketRoute
+  '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
+  '/prediction/sheet/range': typeof PredictionSheetRangeRoute
+  '/prediction/sheet/recommendation': typeof PredictionSheetRecommendationRoute
+  '/prediction/report/$reportId': typeof PredictionReportReportIdRoute
   '/market/item/': typeof MarketItemIndexRoute
   '/market/wholesale/': typeof MarketWholesaleIndexRoute
   '/notifications/settings/': typeof NotificationsSettingsIndexRoute
@@ -235,7 +295,7 @@ export interface FileRoutesByTo {
   '/live': typeof LiveRoute
   '/market-compare': typeof MarketCompareRoute
   '/news': typeof NewsRouteWithChildren
-  '/prediction': typeof PredictionRoute
+  '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/weather': typeof WeatherRoute
@@ -251,6 +311,14 @@ export interface FileRoutesByTo {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
+  '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/crop': typeof PredictionSheetCropRoute
+  '/prediction/sheet/market': typeof PredictionSheetMarketRoute
+  '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
+  '/prediction/sheet/range': typeof PredictionSheetRangeRoute
+  '/prediction/sheet/recommendation': typeof PredictionSheetRecommendationRoute
+  '/prediction/report/$reportId': typeof PredictionReportReportIdRoute
   '/market/item': typeof MarketItemIndexRoute
   '/market/wholesale': typeof MarketWholesaleIndexRoute
   '/notifications/settings': typeof NotificationsSettingsIndexRoute
@@ -267,7 +335,7 @@ export interface FileRoutesById {
   '/market-compare': typeof MarketCompareRoute
   '/news': typeof NewsRouteWithChildren
   '/notifications': typeof NotificationsRouteWithChildren
-  '/prediction': typeof PredictionRoute
+  '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/weather': typeof WeatherRoute
@@ -284,6 +352,14 @@ export interface FileRoutesById {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
+  '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/crop': typeof PredictionSheetCropRoute
+  '/prediction/sheet/market': typeof PredictionSheetMarketRoute
+  '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
+  '/prediction/sheet/range': typeof PredictionSheetRangeRoute
+  '/prediction/sheet/recommendation': typeof PredictionSheetRecommendationRoute
+  '/prediction_/report/$reportId': typeof PredictionReportReportIdRoute
   '/market/item/': typeof MarketItemIndexRoute
   '/market/wholesale/': typeof MarketWholesaleIndexRoute
   '/notifications/settings/': typeof NotificationsSettingsIndexRoute
@@ -318,6 +394,14 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/sheet/compare-dates'
+    | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/crop'
+    | '/prediction/sheet/market'
+    | '/prediction/sheet/quantity'
+    | '/prediction/sheet/range'
+    | '/prediction/sheet/recommendation'
+    | '/prediction/report/$reportId'
     | '/market/item/'
     | '/market/wholesale/'
     | '/notifications/settings/'
@@ -347,6 +431,14 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/sheet/compare-dates'
+    | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/crop'
+    | '/prediction/sheet/market'
+    | '/prediction/sheet/quantity'
+    | '/prediction/sheet/range'
+    | '/prediction/sheet/recommendation'
+    | '/prediction/report/$reportId'
     | '/market/item'
     | '/market/wholesale'
     | '/notifications/settings'
@@ -379,6 +471,14 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/sheet/compare-dates'
+    | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/crop'
+    | '/prediction/sheet/market'
+    | '/prediction/sheet/quantity'
+    | '/prediction/sheet/range'
+    | '/prediction/sheet/recommendation'
+    | '/prediction_/report/$reportId'
     | '/market/item/'
     | '/market/wholesale/'
     | '/notifications/settings/'
@@ -395,7 +495,7 @@ export interface RootRouteChildren {
   MarketCompareRoute: typeof MarketCompareRoute
   NewsRoute: typeof NewsRouteWithChildren
   NotificationsRoute: typeof NotificationsRouteWithChildren
-  PredictionRoute: typeof PredictionRoute
+  PredictionRoute: typeof PredictionRouteWithChildren
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   WeatherRoute: typeof WeatherRoute
@@ -403,6 +503,7 @@ export interface RootRouteChildren {
   WatchlistAddRoute: typeof WatchlistAddRoute
   StatisticsIndexRoute: typeof StatisticsIndexRoute
   WatchlistIndexRoute: typeof WatchlistIndexRoute
+  PredictionReportReportIdRoute: typeof PredictionReportReportIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -617,6 +718,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsSettingsNewRouteImport
       parentRoute: typeof NotificationsSettingsRoute
     }
+    '/prediction/sheet/compare-dates': {
+      id: '/prediction/sheet/compare-dates'
+      path: '/sheet/compare-dates'
+      fullPath: '/prediction/sheet/compare-dates'
+      preLoaderRoute: typeof PredictionSheetCompareDatesRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/compare-markets': {
+      id: '/prediction/sheet/compare-markets'
+      path: '/sheet/compare-markets'
+      fullPath: '/prediction/sheet/compare-markets'
+      preLoaderRoute: typeof PredictionSheetCompareMarketsRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/crop': {
+      id: '/prediction/sheet/crop'
+      path: '/sheet/crop'
+      fullPath: '/prediction/sheet/crop'
+      preLoaderRoute: typeof PredictionSheetCropRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/market': {
+      id: '/prediction/sheet/market'
+      path: '/sheet/market'
+      fullPath: '/prediction/sheet/market'
+      preLoaderRoute: typeof PredictionSheetMarketRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/quantity': {
+      id: '/prediction/sheet/quantity'
+      path: '/sheet/quantity'
+      fullPath: '/prediction/sheet/quantity'
+      preLoaderRoute: typeof PredictionSheetQuantityRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/range': {
+      id: '/prediction/sheet/range'
+      path: '/sheet/range'
+      fullPath: '/prediction/sheet/range'
+      preLoaderRoute: typeof PredictionSheetRangeRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction/sheet/recommendation': {
+      id: '/prediction/sheet/recommendation'
+      path: '/sheet/recommendation'
+      fullPath: '/prediction/sheet/recommendation'
+      preLoaderRoute: typeof PredictionSheetRecommendationRouteImport
+      parentRoute: typeof PredictionRoute
+    }
+    '/prediction_/report/$reportId': {
+      id: '/prediction_/report/$reportId'
+      path: '/prediction/report/$reportId'
+      fullPath: '/prediction/report/$reportId'
+      preLoaderRoute: typeof PredictionReportReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -682,6 +839,30 @@ const NotificationsRouteWithChildren = NotificationsRoute._addFileChildren(
   NotificationsRouteChildren,
 )
 
+interface PredictionRouteChildren {
+  PredictionSheetCompareDatesRoute: typeof PredictionSheetCompareDatesRoute
+  PredictionSheetCompareMarketsRoute: typeof PredictionSheetCompareMarketsRoute
+  PredictionSheetCropRoute: typeof PredictionSheetCropRoute
+  PredictionSheetMarketRoute: typeof PredictionSheetMarketRoute
+  PredictionSheetQuantityRoute: typeof PredictionSheetQuantityRoute
+  PredictionSheetRangeRoute: typeof PredictionSheetRangeRoute
+  PredictionSheetRecommendationRoute: typeof PredictionSheetRecommendationRoute
+}
+
+const PredictionRouteChildren: PredictionRouteChildren = {
+  PredictionSheetCompareDatesRoute: PredictionSheetCompareDatesRoute,
+  PredictionSheetCompareMarketsRoute: PredictionSheetCompareMarketsRoute,
+  PredictionSheetCropRoute: PredictionSheetCropRoute,
+  PredictionSheetMarketRoute: PredictionSheetMarketRoute,
+  PredictionSheetQuantityRoute: PredictionSheetQuantityRoute,
+  PredictionSheetRangeRoute: PredictionSheetRangeRoute,
+  PredictionSheetRecommendationRoute: PredictionSheetRecommendationRoute,
+}
+
+const PredictionRouteWithChildren = PredictionRoute._addFileChildren(
+  PredictionRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CompareRoute: CompareRoute,
@@ -693,7 +874,7 @@ const rootRouteChildren: RootRouteChildren = {
   MarketCompareRoute: MarketCompareRoute,
   NewsRoute: NewsRouteWithChildren,
   NotificationsRoute: NotificationsRouteWithChildren,
-  PredictionRoute: PredictionRoute,
+  PredictionRoute: PredictionRouteWithChildren,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   WeatherRoute: WeatherRoute,
@@ -701,6 +882,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchlistAddRoute: WatchlistAddRoute,
   StatisticsIndexRoute: StatisticsIndexRoute,
   WatchlistIndexRoute: WatchlistIndexRoute,
+  PredictionReportReportIdRoute: PredictionReportReportIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,180 +1,116 @@
-import { ChevronRight, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
-import type { PredictionViewpoint } from "../types";
-import { cn } from "@/lib/utils";
-import { toKg, unitKgOf, type AmountUnit } from "@/lib/units";
+import { FileText, LineChart, Sparkles } from "lucide-react";
+import type { RecommendationState } from "../data/calc";
+import { formatKgPrice, formatWon, pricePerKg, totalAmount } from "../data/calc";
+import { korMonthDay, dowOf } from "../data/dates";
+import type { Horizon, UiViewpoint } from "../data/contract";
 
-interface Props {
-  viewpoint: PredictionViewpoint;
-  recommendationDate: string; // 표시용 짧은 라벨 (예: "7/19")
-  expectedPrice: number;
-  currentPrice: number;
-  baseUnitLabel: string; // "10kg"
-  quantityBoxes: number;
-  quantityUnitLabel?: string; // "상자" | "kg" | "톤" | "개"
-  quantityUnit?: AmountUnit;
-  isPositiveForUser: boolean;
-  cropName: string;
-  onDetailClick: () => void;
-}
-
+/** 틸다 recommendation(prediction_id + 관점)만 표시. 앱에서 최고/최저일을 다시 뽑지 않는다 */
 export function PredictionInsightCard({
   viewpoint,
-  recommendationDate,
-  expectedPrice,
-  currentPrice,
-  baseUnitLabel,
-  quantityBoxes,
-  quantityUnitLabel = "상자",
-  quantityUnit = "box",
-  isPositiveForUser,
-  cropName,
-  onDetailClick,
-}: Props) {
+  state,
+  horizon,
+  unitKg,
+  quantityKg,
+  hasContent,
+  onOpenRationale,
+  onOpenMarket,
+}: {
+  viewpoint: UiViewpoint;
+  state: RecommendationState;
+  horizon: Horizon;
+  unitKg: number | null;
+  quantityKg: number | null;
+  hasContent: boolean;
+  onOpenRationale: () => void;
+  onOpenMarket: () => void;
+}) {
   const isFarmer = viewpoint === "farmer";
-  const diffPrice = expectedPrice - currentPrice;
-  const diffAbs = Math.abs(diffPrice);
-  const priceHigher = diffPrice > 0;
-  const priceLower = diffPrice < 0;
+  const title = isFarmer ? "AI 출하 추천" : "AI 매입 추천";
+  const amountLabel = isFarmer ? "예상 판매금액" : "예상 매입액";
+  const past = (state.kind === "ok" || state.kind === "noPrice") && state.past;
 
-  // 출하량을 kg으로 환산한 뒤 기준 단위(10kg 등) 개수로 나눠 총액을 계산한다.
-  const baseUnitKg = unitKgOf(baseUnitLabel) || 1;
-  const baseUnitCount = toKg(quantityBoxes, quantityUnit, cropName) / baseUnitKg;
-  const quantityLabel = `${isFarmer ? "출하량" : "매입량"} ${quantityBoxes.toLocaleString()}${quantityUnitLabel} 기준`;
-
-  const totalRevenue = expectedPrice * baseUnitCount;
-  const totalDiff = diffPrice * baseUnitCount;
-  // 관점별 이득: 농민=매출↑, 도매상=비용↓
-  const gain = isFarmer ? totalDiff : -totalDiff;
-  const gainAbs = Math.abs(gain);
-
-  const badge = isFarmer
-    ? isPositiveForUser
-      ? "AI 출하 추천"
-      : "AI 출하 안내"
-    : isPositiveForUser
-      ? "AI 매입 추천"
-      : "AI 매입 안내";
-
-  const action = isFarmer ? "출하" : "매입";
-  const headline = isPositiveForUser
-    ? `${action}에 유리해요`
-    : priceHigher || priceLower
-      ? "매입에 유리해요"
-      : `${action} 참고`;
-
-  const gainLabel = isFarmer
-    ? "오늘 출하 대비 예상 판매금액 차이"
-    : "오늘 매입 대비 예상 매입액 차이";
-  const revenueLabel = isFarmer ? "예상 판매금액" : "예상 매입액";
+  const summary = state.kind === "none" ? null : state.summary.trim();
 
   return (
     <section
-      role="button"
-      tabIndex={0}
-      onClick={onDetailClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onDetailClick();
-        }
-      }}
-      className="relative cursor-pointer overflow-hidden transition-transform active:scale-[0.99] rounded-3xl px-5 pb-4 pt-5 text-white shadow-[0_16px_40px_-16px_rgba(46,158,107,0.55)]"
+      aria-label={title}
+      className="relative overflow-hidden rounded-3xl px-5 pb-4 pt-5 text-white shadow-[0_16px_40px_-16px_rgba(46,158,107,0.55)]"
       style={{
-        background:
-          "linear-gradient(145deg, #2E9E6B 0%, #1F7A50 55%, #145A3A 100%)",
+        background: past
+          ? "linear-gradient(145deg, #6C8F7C 0%, #4F6E5E 100%)"
+          : "linear-gradient(145deg, #2E9E6B 0%, #1F7A50 55%, #145A3A 100%)",
       }}
     >
-      {/* Decorative glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-30 blur-2xl"
-        style={{ background: "radial-gradient(circle,#7EE2B2,transparent 70%)" }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full opacity-20 blur-3xl"
-        style={{ background: "radial-gradient(circle,#A6F0CB,transparent 70%)" }}
-      />
-
-      <div className="relative">
-        <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-meta font-bold backdrop-blur">
-            <Sparkles className="h-3 w-3" />
-            {badge}
-          </span>
-          <ChevronRight className="h-5 w-5 text-white/80" aria-hidden />
-        </div>
-
-        {/* 큰 날짜 헤드라인 */}
-        <div className="mt-3 flex items-end gap-2">
-          <span
-            className="tabular-nums leading-none text-white"
-            style={{
-              fontSize: "38px",
-              fontWeight: 900,
-              letterSpacing: "-0.02em",
-              textShadow: "0 2px 12px rgba(0,0,0,0.15)",
-            }}
-          >
-            {recommendationDate}
-          </span>
-          <span className="pb-1 text-body-lg font-extrabold leading-tight text-white">
-            {headline}
-          </span>
-        </div>
-
-        <p className="mt-3 text-caption font-semibold text-white/90">
-          {isFarmer
-            ? "앞으로 30일 중 가장 높은 가격이 예상되는 날이에요"
-            : "앞으로 30일 중 가장 낮은 가격이 예상되는 날이에요"}
-        </p>
-
-        {/* KPI */}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-white/12 px-2 py-2 backdrop-blur-sm">
-            <div className="text-meta font-semibold text-white/75">
-              예상 평균가
-            </div>
-            <div className="mt-1 flex items-baseline whitespace-nowrap">
-              <span
-                className="font-black tabular-nums leading-none"
-                style={{ fontSize: "clamp(15px, 4.2vw, 17px)" }}
-              >
-                {formatFullWon(expectedPrice)}
-              </span>
-            </div>
-            <div className="mt-0.5 text-meta text-white/60">
-              / {baseUnitLabel}
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-white/12 px-2 py-2 backdrop-blur-sm">
-            <div className="text-meta font-semibold text-white/75">
-              {revenueLabel}
-            </div>
-            <div className="mt-1 flex items-baseline whitespace-nowrap">
-              <span
-                className="font-black tabular-nums leading-none"
-                style={{ fontSize: "clamp(15px, 4.2vw, 17px)" }}
-              >
-                {formatFullWon(totalRevenue)}
-              </span>
-            </div>
-            <div className="mt-0.5 text-meta text-white/60">
-              {quantityLabel}
-            </div>
-          </div>
-
-        </div>
-        {/* 비용 미반영 고지 */}
-        <p className="mt-2.5 text-meta font-medium text-white/70">
-          예상 시세 기준 금액이며 물류비·수수료 등 비용은 반영되지 않았습니다.
-        </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-meta font-bold">
+          <Sparkles className="h-3 w-3" aria-hidden />
+          {title}
+        </span>
+        <span className="rounded-full bg-white/15 px-2 py-1 text-meta font-semibold">선택한 {horizon}일 기준</span>
+        {past ? <span className="rounded-full bg-black/20 px-2 py-1 text-meta font-bold">지난 추천일</span> : null}
       </div>
+
+      {state.kind === "none" ? (
+        <p className="mt-4 text-body-lg font-extrabold">추천 준비 중</p>
+      ) : state.kind === "noDate" ? (
+        <p className="mt-4 text-body-lg font-extrabold">추천일 없음</p>
+      ) : (
+        <div className="mt-3 flex flex-wrap items-end gap-x-2">
+          <span className="tabular-nums leading-none" style={{ fontSize: "34px", fontWeight: 900, letterSpacing: "-0.02em" }}>
+            {korMonthDay(state.date)}
+          </span>
+          <span className="pb-1 text-body font-bold text-white/90">({dowOf(state.date)})</span>
+        </div>
+      )}
+
+      {state.kind !== "none" ? (
+        <p className="mt-3 break-keep text-caption font-semibold leading-relaxed text-white/90">
+          {summary || "제공된 추천 요약이 없어요"}
+        </p>
+      ) : (
+        <p className="mt-2 text-caption text-white/85">이 예측의 {isFarmer ? "출하" : "매입"} 추천이 아직 공개되지 않았어요.</p>
+      )}
+
+      {state.kind === "ok" ? (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="min-w-0 rounded-xl bg-white/12 px-2.5 py-2">
+            <div className="text-meta font-semibold text-white/75">추천일 예상가</div>
+            <div className="mt-1 truncate text-body-lg font-black tabular-nums">{formatKgPrice(pricePerKg(state.median, unitKg))}원</div>
+            <div className="text-meta text-white/65">/ kg</div>
+          </div>
+          <div className="min-w-0 rounded-xl bg-white/12 px-2.5 py-2">
+            <div className="text-meta font-semibold text-white/75">{amountLabel}</div>
+            <div className="mt-1 truncate text-body-lg font-black tabular-nums">{formatWon(totalAmount(state.median, quantityKg, unitKg))}</div>
+            <div className="truncate text-meta text-white/65">{quantityKg != null ? `${formatKgPrice(quantityKg)}kg 기준` : "수량 입력 필요"}</div>
+          </div>
+        </div>
+      ) : state.kind === "noPrice" ? (
+        <p className="mt-3 rounded-xl bg-white/12 px-3 py-2 text-meta font-semibold">추천일 가격 정보 없음</p>
+      ) : null}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onOpenRationale}
+          disabled={!hasContent}
+          className="flex h-11 items-center justify-center gap-1 rounded-xl bg-white text-caption font-bold text-[#1F7A50] disabled:bg-white/25 disabled:text-white/80"
+        >
+          <FileText className="h-4 w-4" aria-hidden />
+          {hasContent ? "추천 근거 보기" : "추천 근거 준비 중"}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenMarket}
+          className="flex h-11 items-center justify-center gap-1 rounded-xl border border-white/40 text-caption font-bold text-white"
+        >
+          <LineChart className="h-4 w-4" aria-hidden />
+          최근 시세 보기
+        </button>
+      </div>
+
+      <p className="mt-2.5 text-meta font-medium text-white/75">
+        예상 시세 기준 금액이며 물류비·수수료·보관비는 반영되지 않았어요.
+      </p>
     </section>
   );
-}
-
-function formatFullWon(v: number): string {
-  return `${Math.round(v).toLocaleString("ko-KR")}원`;
 }

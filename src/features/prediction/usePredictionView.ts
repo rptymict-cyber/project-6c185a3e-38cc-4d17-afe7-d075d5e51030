@@ -1,119 +1,67 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type {
-  PredictionGrade,
-  PredictionRangeDays,
-  PredictionViewpoint,
-} from "./types";
-import { isPredictableCropId, PREDICTABLE_CROPS } from "./mockPredictionData";
-import { MARKETS } from "@/lib/mock/markets";
+import type { Horizon, UiViewpoint } from "./data/contract";
+import { onTildaReady, repository } from "./data/source";
 import {
-  clampQuantity,
-  convertQuantity,
-  QUANTITY_UNIT_DEFAULT,
-  type QuantityUnit,
-} from "./quantityUnits";
+  DEFAULT_VIEW_STATE,
+  migrateViewState,
+  VIEW_STATE_VERSION,
+  type PredictionViewPersisted,
+} from "./data/migrate";
 
-interface PredictionViewState {
-  selectedCropId: string;
-  selectedViewpoint: PredictionViewpoint;
-  selectedRangeDays: PredictionRangeDays;
-  selectedGrade: PredictionGrade;
-  quantityBoxes: number;
-  quantityUnit: QuantityUnit;
-  marketId: string;
-  setSelectedCropId: (id: string) => void;
-  setSelectedViewpoint: (v: PredictionViewpoint) => void;
-  setSelectedRangeDays: (d: PredictionRangeDays) => void;
-  setSelectedGrade: (g: PredictionGrade) => void;
-  setQuantityBoxes: (n: number) => void;
-  setQuantity: (value: number, unit: QuantityUnit) => void;
-  setQuantityUnit: (u: QuantityUnit) => void;
-  setMarketId: (id: string) => void;
-  /** 조건 입력 여부 (예측 조건 초기화 시 false) */
-  filled: { crop: boolean; market: boolean; quantity: boolean; grade: boolean };
-  resetConditions: () => void;
+interface PredictionViewState extends PredictionViewPersisted {
+  /** 차트/선택일 영역에서 고른 날짜 (저장하지 않음) */
+  selectedDate: string | null;
+  setViewpoint: (v: UiViewpoint) => void;
+  setHorizon: (h: Horizon) => void;
+  setQuantityKg: (kg: number) => void;
+  setCropId: (id: string | null) => void;
+  setMarketId: (id: string | null) => void;
+  setSelectedDate: (d: string | null) => void;
+  setCompareMarketIds: (ids: string[]) => void;
+  setCompareDates: (d: string[] | null) => void;
+  clearIdNotice: () => void;
 }
-
-const DEFAULT_CROP_ID = PREDICTABLE_CROPS[0].id;
-const DEFAULT_UNIT: QuantityUnit = "kg";
-const DEFAULT_QTY = QUANTITY_UNIT_DEFAULT[DEFAULT_UNIT];
-const DEFAULT_GRADE: PredictionGrade = "특";
 
 export const usePredictionView = create<PredictionViewState>()(
   persist(
-    (set, get) => ({
-      selectedCropId: DEFAULT_CROP_ID,
-      selectedViewpoint: "farmer",
-      selectedRangeDays: 7,
-      selectedGrade: DEFAULT_GRADE,
-      quantityBoxes: DEFAULT_QTY,
-      quantityUnit: DEFAULT_UNIT,
-      marketId: "seoul-garak",
-      filled: { crop: true, market: true, quantity: true, grade: true },
-      resetConditions: () =>
-        set({
-          selectedViewpoint: "farmer",
-          filled: { crop: false, market: false, quantity: false, grade: false },
-        }),
-      setSelectedCropId: (id) =>
-        set({
-          selectedCropId: isPredictableCropId(id) ? id : DEFAULT_CROP_ID,
-          filled: { ...get().filled, crop: true },
-        }),
-      setSelectedViewpoint: (v) => set({ selectedViewpoint: v }),
-      setSelectedRangeDays: (d) => set({ selectedRangeDays: d }),
-      setSelectedGrade: (g) =>
-        set({ selectedGrade: g, filled: { ...get().filled, grade: true } }),
-      setQuantityBoxes: (n) => {
-        const unit = get().quantityUnit;
-        set({ quantityBoxes: clampQuantity(n, unit) });
-      },
-      setQuantity: (value, unit) =>
-        set({
-          quantityUnit: unit,
-          quantityBoxes: clampQuantity(value, unit),
-          filled: { ...get().filled, quantity: true },
-        }),
-      setQuantityUnit: (u) => {
-        const { quantityUnit, quantityBoxes } = get();
-        set({
-          quantityUnit: u,
-          quantityBoxes: convertQuantity(quantityBoxes, quantityUnit, u),
-        });
-      },
-      setMarketId: (id) =>
-        set({ marketId: id, filled: { ...get().filled, market: true } }),
+    (set) => ({
+      ...DEFAULT_VIEW_STATE,
+      selectedDate: null,
+      setViewpoint: (viewpoint) => set({ viewpoint }),
+      setHorizon: (horizon) => set({ horizon, selectedDate: null }),
+      setQuantityKg: (quantityKg) => set({ quantityKg, quantityNotice: null }),
+      setCropId: (cropId) => set({ cropId, selectedDate: null, compareDates: null }),
+      setMarketId: (marketId) => set({ marketId, selectedDate: null, compareDates: null }),
+      setSelectedDate: (selectedDate) => set({ selectedDate }),
+      setCompareMarketIds: (compareMarketIds) => set({ compareMarketIds, compareDates: null }),
+      setCompareDates: (compareDates) => set({ compareDates }),
+      clearIdNotice: () => set({ idNotice: null }),
     }),
     {
       name: "agdict:aiPricePrediction",
-      version: 4,
-      migrate: (persisted: any, fromVersion) => {
-        if (!persisted) return persisted;
-        if (fromVersion < 3) {
-          persisted.quantityUnit = "box";
-        }
-        if (fromVersion < 4) {
-          persisted.selectedGrade = DEFAULT_GRADE;
-        }
-        return persisted;
-      },
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        if (!isPredictableCropId(state.selectedCropId)) {
-          state.selectedCropId = DEFAULT_CROP_ID;
-        }
-        if (!state.quantityUnit) state.quantityUnit = DEFAULT_UNIT;
-        if (!state.quantityBoxes || state.quantityBoxes < 1) {
-          state.quantityBoxes = QUANTITY_UNIT_DEFAULT[state.quantityUnit];
-        }
-        if (!state.marketId || !MARKETS.some((m) => m.id === state.marketId)) {
-          state.marketId = "seoul-garak";
-        }
-        if (!state.selectedGrade) state.selectedGrade = DEFAULT_GRADE;
-        if (!state.filled)
-          state.filled = { crop: true, market: true, quantity: true, grade: true };
-      },
+      version: VIEW_STATE_VERSION,
+      migrate: (persisted, fromVersion) => migrateViewState(persisted, fromVersion),
+      partialize: (s) => ({
+        viewpoint: s.viewpoint,
+        cropId: s.cropId,
+        marketId: s.marketId,
+        quantityKg: s.quantityKg,
+        horizon: s.horizon,
+        quantityNotice: s.quantityNotice,
+        idNotice: s.idNotice,
+        compareMarketIds: s.compareMarketIds,
+        compareDates: s.compareDates,
+      }),
     },
   ),
 );
+
+/** 데이터 준비 후: 처음 방문(선택 없음, 이관 안내 없음)이면 첫 품목·첫 지원 시장을 기본값으로 */
+onTildaReady(() => {
+  const st = usePredictionView.getState();
+  if (st.cropId || st.idNotice) return;
+  const crop = repository.listCrops()[0]?.crop_id ?? null;
+  const market = repository.listMarketsForCrop(crop).find((o) => o.supported)?.market.market_id ?? null;
+  usePredictionView.setState({ cropId: crop, marketId: st.marketId ?? market });
+});

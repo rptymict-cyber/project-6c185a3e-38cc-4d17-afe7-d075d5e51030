@@ -3,7 +3,6 @@ import { applyMarketSelection } from "@/lib/goto-market";
 import { AppShell } from "@/components/app-shell";
 import { AppHeader } from "@/components/app-header";
 import { MarketListHome } from "@/components/market/MarketListHome";
-import { BASIS_UPDATED_TIME, basisDateLabel } from "@/lib/data-basis";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,15 +31,8 @@ function Home() {
 
   return (
     <AppShell screenId="HOME-001_홈"
-      header={
-        <>
-          <AppHeader title="농산물 시세 조회" />
-          <div className="flex items-center justify-end gap-1.5 border-b border-[#E8EEE8] bg-white px-4 py-1.5 text-meta font-bold text-[#495057]">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-            {basisDateLabel()} {BASIS_UPDATED_TIME} 업데이트
-          </div>
-        </>
-      }
+      // 출처 불명 통합 업데이트 시각(기기 날짜 + 고정 14:30)은 제거. AI 영역은 자체 공개 기준을 표시한다.
+      header={<AppHeader title="농산물 시세 조회" />}
     >
       <MarketListHome
         onSelectCrop={(row) => {

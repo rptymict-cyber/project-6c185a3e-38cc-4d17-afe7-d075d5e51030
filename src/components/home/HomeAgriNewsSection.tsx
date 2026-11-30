@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Newspaper } from "lucide-react";
-import {
-  AGRI_NEWS_TYPE_COLOR,
-  mockAgriNews,
-  type AgriNewsItem,
-} from "@/lib/mock/agri-news";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { repository, useTildaData } from "@/features/prediction/data/source";
+import { articleTypeLabel, DocIcon } from "@/features/prediction/components/PredictionReportCard";
+import { dotDate } from "@/features/prediction/data/dates";
+import type { ArticleRow } from "@/features/prediction/data/contract";
 
+/** 홈 농업 뉴스: /news와 같은 article 데이터·정렬의 최근 5건 (공공 보고서) */
 export function HomeAgriNewsSection() {
-  const items = mockAgriNews.slice(0, 5);
+  const { status, version } = useTildaData();
+  const [items, setItems] = useState<ArticleRow[]>([]);
+  useEffect(() => {
+    if (status === "ready") setItems(repository.listArticles({ limit: 5, offset: 0 }).items);
+  }, [status, version]);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -19,8 +23,7 @@ export function HomeAgriNewsSection() {
     const onScroll = () => {
       const w = el.clientWidth;
       if (w === 0) return;
-      const idx = Math.round(el.scrollLeft / w);
-      setActive(Math.min(items.length - 1, Math.max(0, idx)));
+      setActive(Math.min(items.length - 1, Math.max(0, Math.round(el.scrollLeft / w))));
     };
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
@@ -28,113 +31,50 @@ export function HomeAgriNewsSection() {
 
   return (
     <div className="mx-4 mt-5">
-      {/* section title */}
       <div className="flex items-center justify-between">
-        <h3 className="text-title font-bold text-[#111827]">
-          농업 뉴스
-        </h3>
-        <Link
-          to="/news"
-          className="flex h-11 items-center gap-0.5 pl-2 text-body font-medium text-[#4B5563]"
-        >
+        <h3 className="text-title font-bold text-[#111827]">농업 뉴스</h3>
+        <Link to="/news" className="flex h-11 items-center gap-0.5 pl-2 text-body font-medium text-[#4B5563]">
           더보기
           <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 
       <section className="mt-3 rounded-2xl border border-[#E8EEE8] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
-        {/* carousel */}
-        <div
-          ref={scrollerRef}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto"
-        >
-          {items.map((n) => (
-            <div key={n.id} className="w-full shrink-0 snap-center">
-              <NewsCard item={n} />
+        {status !== "ready" ? (
+          <div className={cn("h-[108px] rounded-xl", status === "error" ? "grid place-items-center text-meta text-[#868E96]" : "animate-pulse bg-[#F1F3F5]")}>
+            {status === "error" ? "공공 보고서를 불러오지 못했어요" : null}
+          </div>
+        ) : items.length === 0 ? (
+          <p className="py-6 text-center text-caption text-[#868E96]">등록된 공공 보고서가 없어요</p>
+        ) : (
+          <>
+            <div ref={scrollerRef} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto">
+              {items.map((n) => (
+                <div key={n.article_id} className="w-full shrink-0 snap-center">
+                  <Link to="/news/$id" params={{ id: n.article_id }} className="flex items-start gap-3 active:opacity-80">
+                    <DocIcon size={88} />
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-block rounded-md bg-[#3A8A3A1A] px-2 py-0.5 text-meta font-bold text-[#3A8A3A]">
+                        공공 보고서 · {articleTypeLabel(n.article_type)}
+                      </span>
+                      <div className="mt-1.5 line-clamp-2 text-body-lg font-bold leading-snug text-[#111827]">{n.article_title}</div>
+                      {n.article_summary ? <p className="mt-1 line-clamp-2 text-body leading-[1.5] text-[#6B7280]">{n.article_summary}</p> : null}
+                      <div className="mt-1.5 text-meta text-[#9CA3AF]">
+                        {n.article_source ?? "기관 미제공"} · {dotDate(n.published_date)}
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        {/* dots */}
-        <div className="mt-3 flex justify-end gap-1.5">
-          {items.map((_, i) => (
-            <span
-              key={i}
-              className={cn(
-                "h-1.5 rounded-full transition-all",
-                i === active ? "w-4 bg-[#3A8A3A]" : "w-1.5 bg-[#E5E7EB]",
-              )}
-            />
-          ))}
-        </div>
+            <div className="mt-3 flex justify-end gap-1.5" aria-hidden>
+              {items.map((_, i) => (
+                <span key={i} className={cn("h-1.5 rounded-full transition-all", i === active ? "w-4 bg-[#3A8A3A]" : "w-1.5 bg-[#E5E7EB]")} />
+              ))}
+            </div>
+          </>
+        )}
       </section>
     </div>
   );
-}
-
-function NewsCard({ item }: { item: AgriNewsItem }) {
-  return (
-    <Link to="/news" className="flex items-start gap-3 active:opacity-80">
-      <NewsThumb item={item} />
-      <div className="min-w-0 flex-1">
-        <span
-          className="inline-block rounded-md px-2 py-0.5 text-meta font-bold"
-          style={{
-            color: AGRI_NEWS_TYPE_COLOR[item.type],
-            backgroundColor: `${AGRI_NEWS_TYPE_COLOR[item.type]}1A`,
-          }}
-        >
-          {item.typeLabel}
-        </span>
-        <div className="mt-1.5 line-clamp-2 text-body-lg font-bold leading-snug text-[#111827]">
-          {item.title}
-        </div>
-        <p className="mt-1 line-clamp-2 text-body leading-[1.5] text-[#6B7280]">
-          {item.description}
-        </p>
-        <div className="mt-1.5 text-meta text-[#9CA3AF]">
-          {formatRelative(item.publishedAt)} · {item.source}
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function NewsThumb({ item }: { item: AgriNewsItem }) {
-  const style = { width: 108, height: 108, borderRadius: 12 } as const;
-  if (item.imageUrl) {
-    return (
-      <img
-        src={item.imageUrl}
-        alt=""
-        loading="lazy"
-        className="shrink-0 object-cover"
-        style={style}
-      />
-    );
-  }
-  return (
-    <div
-      className="grid shrink-0 place-items-center bg-[#F0F9F0]"
-      style={style}
-    >
-      <Newspaper className="h-7 w-7 text-[#3A8A3A]" strokeWidth={1.8} />
-    </div>
-  );
-}
-
-function formatRelative(raw: string): string {
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return raw;
-  const diffMs = Date.now() - d.getTime();
-  const mins = Math.floor(diffMs / 60000);
-  if (mins < 60) return `${Math.max(1, mins)}분 전`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}시간 전`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `${days}일 전`;
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}.${m}.${day}`;
 }

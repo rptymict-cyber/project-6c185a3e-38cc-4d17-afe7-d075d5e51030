@@ -1,0 +1,175 @@
+/**
+ * 예측 화면의 시트 Route 본문. 각 Route는 부모(/prediction) 위에 시트를 연 상태로 렌더하고,
+ * 닫기/적용 시 부모 또는 안전한 내부 return으로 돌아간다.
+ */
+import { DatePickerSheet } from "@/components/date-picker-sheet";
+import { usePredictionView } from "./usePredictionView";
+import { applyCropSelection, useCloseSheet, usePredictionScreen } from "./usePredictionScreen";
+import { repository, useTildaData } from "./data/source";
+import { PredictionCropSheet } from "./components/PredictionCropSheet";
+import { MarketPickerSheet } from "./components/MarketPickerSheet";
+import { QuantityPickerSheet } from "./components/QuantityPickerSheet";
+import { CompareMarketsSheet } from "./components/CompareMarketsSheet";
+import { PredictionRangeDetailSheet } from "./components/PredictionRangeDetailSheet";
+import { PredictionSheetFrame, SheetPrimaryButton } from "./components/PredictionSheetFrame";
+import { MarkdownView, SourceUnitNotice } from "./components/shared";
+import { dayState } from "./data/calc";
+import { kstFull, korMonthDay } from "./data/dates";
+
+function useOpenClose() {
+  const close = useCloseSheet();
+  return { open: true, onOpenChange: (o: boolean) => !o && close(), close };
+}
+
+export function CropSheetRoute() {
+  const { open, onOpenChange, close } = useOpenClose();
+  const cropId = usePredictionView((s) => s.cropId);
+  useTildaData();
+  return (
+    <PredictionCropSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      crops={repository.listCrops()}
+      selectedCropId={cropId}
+      onSelect={(id) => {
+        applyCropSelection(id);
+        close();
+      }}
+    />
+  );
+}
+
+export function MarketSheetRoute() {
+  const { open, onOpenChange, close } = useOpenClose();
+  const screen = usePredictionScreen();
+  const setMarketId = usePredictionView((s) => s.setMarketId);
+  return (
+    <MarketPickerSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      options={screen.marketOptions}
+      cropName={screen.crop?.crop_name ?? null}
+      value={screen.market?.market_id ?? null}
+      onChange={(id) => {
+        setMarketId(id);
+        close();
+      }}
+    />
+  );
+}
+
+export function QuantitySheetRoute() {
+  const { open, onOpenChange, close } = useOpenClose();
+  const { quantityKg, quantityNotice, viewpoint, setQuantityKg } = usePredictionView();
+  return (
+    <QuantityPickerSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      value={quantityKg}
+      notice={quantityNotice}
+      heading={viewpoint === "farmer" ? "출하량" : "매입량"}
+      onChange={(kg) => {
+        setQuantityKg(kg);
+        close();
+      }}
+    />
+  );
+}
+
+export function RangeSheetRoute({ date }: { date?: string }) {
+  const { open, onOpenChange } = useOpenClose();
+  const screen = usePredictionScreen();
+  const viewpoint = usePredictionView((s) => s.viewpoint);
+  const quantityKg = usePredictionView((s) => s.quantityKg);
+  const d = date ?? screen.selectedDate;
+  return (
+    <PredictionRangeDetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      date={d}
+      day={dayState(screen.prediction, d)}
+      unitKg={screen.unitKg}
+      quantityKg={quantityKg}
+      isFarmer={viewpoint === "farmer"}
+    />
+  );
+}
+
+export function CompareMarketsSheetRoute() {
+  const { open, onOpenChange, close } = useOpenClose();
+  const screen = usePredictionScreen();
+  const setCompareMarketIds = usePredictionView((s) => s.setCompareMarketIds);
+  return (
+    <CompareMarketsSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      options={screen.marketOptions}
+      value={screen.compare?.markets.map((m) => m.market.market_id) ?? []}
+      onChange={(ids) => {
+        setCompareMarketIds(ids);
+        close();
+      }}
+    />
+  );
+}
+
+export function CompareDatesSheetRoute() {
+  const { open, onOpenChange } = useOpenClose();
+  const screen = usePredictionScreen();
+  const setCompareDates = usePredictionView((s) => s.setCompareDates);
+  const av = screen.compare?.availability;
+  const dates = screen.compare?.dates ?? [];
+  const allowed = new Set(av?.allowed ?? []);
+  return (
+    <DatePickerSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      selected={dates[1] ?? dates[0] ?? screen.today}
+      title="비교 날짜 선택"
+      showToday={false}
+      allowFuture
+      todayIso={screen.today}
+      minIso={av?.min ?? screen.today}
+      maxIso={av?.max ?? screen.today}
+      hasDataFor={(iso) => allowed.has(iso)}
+      disabledReason={(iso) =>
+        av?.blocked.get(iso) ?? (iso < screen.today ? "이미 지난 날짜예요" : "30일 예측 범위 밖의 날짜예요")
+      }
+      pair={{ baseIso: dates[0] ?? "", compareIso: dates[1] ?? "", onConfirm: (a, b) => setCompareDates([a, b]) }}
+      onConfirm={() => {}}
+    />
+  );
+}
+
+export function RecommendationSheetRoute() {
+  const { open, onOpenChange, close } = useOpenClose();
+  const screen = usePredictionScreen();
+  const rec = screen.recommendation;
+  const content = rec?.recommendation_content;
+  const title = usePredictionView((s) => (s.viewpoint === "farmer" ? "AI 출하 추천 근거" : "AI 매입 추천 근거"));
+  return (
+    <PredictionSheetFrame open={open} onOpenChange={onOpenChange} title={title} footer={<SheetPrimaryButton onClick={close}>확인</SheetPrimaryButton>}>
+      <div className="px-4 pb-4 pt-3">
+        {rec ? (
+          <p className="text-meta text-[#868E96]">
+            {rec.recommended_date ? `추천일 ${korMonthDay(rec.recommended_date)}` : "추천일 없음"}
+            {rec.created_at ? ` · 작성 ${kstFull(rec.created_at)}` : ""}
+            {rec.updated_at ? ` · 수정 ${kstFull(rec.updated_at)}` : ""}
+          </p>
+        ) : null}
+        {content ? (
+          <>
+            <div className="mt-2">
+              <SourceUnitNotice crop={screen.crop} />
+            </div>
+            <div className="mt-2">
+              <MarkdownView source={content} />
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-3 text-caption text-[#495057]">추천 근거 준비 중</p>
+        )}
+      </div>
+    </PredictionSheetFrame>
+  );
+}
