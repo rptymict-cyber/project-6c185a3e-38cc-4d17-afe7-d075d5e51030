@@ -192,6 +192,16 @@ export function createRepository(ds: TildaDataset) {
       const found = ids.map((id) => repo.getArticle(id)).filter((a): a is ArticleRow => !!a);
       return { found, missing: ids.length - found.length };
     },
+    /**
+     * 참고자료 ID 목록을 원본 순서대로 limit/offset 단위로 해소한다.
+     * 해소되지 않은 ID는 article=null로 남기고, missingTotal은 전체 기준 개수다.
+     */
+    pageReferencedArticles(ids: string[], { limit, offset }: { limit: number; offset: number }) {
+      const slice = ids.slice(offset, offset + limit);
+      const items = slice.map((id) => ({ id, article: repo.getArticle(id) }));
+      const missingTotal = ids.reduce((n, id) => (repo.getArticle(id) ? n : n + 1), 0);
+      return { items, total: ids.length, offset, limit, hasMore: offset + slice.length < ids.length, missingTotal };
+    },
   };
   return repo;
 }

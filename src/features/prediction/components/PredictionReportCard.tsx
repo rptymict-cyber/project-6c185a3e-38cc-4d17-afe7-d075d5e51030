@@ -1,9 +1,11 @@
+import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { LIST_PAGE_SIZE, LoadMoreButton } from "@/components/common/LoadMoreButton";
 import { ChevronRight, ExternalLink, FileText } from "lucide-react";
 import type { ReportLookup, PredictionRepository } from "../data/repository";
 import { safeExternalUrl } from "../data/calc";
 import { dotDate, kstFull, md } from "../data/dates";
-import type { ArticleType } from "../data/contract";
+import type { ArticleRow, ArticleType } from "../data/contract";
 import { InlineBadge, SourceUnitNotice } from "./shared";
 import type { CropRow } from "../data/contract";
 
@@ -16,7 +18,7 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
     return (
       <div className="rounded-2xl border border-dashed border-[#DEE2E6] bg-white p-4">
         <div className="text-body font-bold text-foreground">가격 전망 리포트</div>
-        <p className="mt-1 text-caption text-[#6C757D]">리포트 준비 중 — 가격 차트는 그대로 확인할 수 있어요.</p>
+        <p className="mt-1 text-caption text-[#6C757D]">리포트를 준비하고 있어요. 가격 차트는 그대로 확인할 수 있어요.</p>
       </div>
     );
   }
@@ -57,21 +59,35 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
   );
 }
 
-/** AI가 참고한 자료: referenced_article_ids → article 가변 목록 */
+/** AI가 참고한 자료: referenced_article_ids → article 가변 목록 (원본 순서, 50개씩 더보기) */
 export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: PredictionRepository }) {
-  const res = ids ? repo.resolveArticles(ids) : { found: [], missing: 0 };
+  const key = ids ? ids.join("|") : "";
+  const first = useMemo(
+    () => (ids && ids.length ? repo.pageReferencedArticles(ids, { limit: LIST_PAGE_SIZE, offset: 0 }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, repo],
+  );
+  const [more, setMore] = useState<{ key: string; items: RefItem[]; hasMore: boolean } | null>(null);
+  // 대상 리포트(참고자료 목록)가 바뀌면 첫 50개부터 다시 보여준다
+  const cur = more && more.key === key ? more : first ? { key, items: first.items, hasMore: first.hasMore } : null;
+  const loadMore = () => {
+    if (!ids || !cur) return;
+    const page = repo.pageReferencedArticles(ids, { limit: LIST_PAGE_SIZE, offset: cur.items.length });
+    setMore({ key, items: [...cur.items, ...page.items], hasMore: page.hasMore });
+  };
   return (
     <div className="rounded-2xl border border-[#E9ECEF] bg-white p-4">
       <div className="text-body font-bold text-foreground">AI가 참고한 자료</div>
-      {!ids || ids.length === 0 ? (
+      {!ids || ids.length === 0 || !cur ? (
         <p className="mt-1 text-caption text-[#6C757D]">등록된 참고자료가 없어요</p>
       ) : (
         <>
-          <ul className="mt-2 space-y-2.5">
-            {res.found.map((a) => {
+          <ul className="mt-2 space-y-2.5" aria-label="AI가 참고한 자료 목록">
+            {cur.items.map(({ id, article: a }, i) => {
+              if (!a) return null;
               const url = safeExternalUrl(a.article_url);
               return (
-                <li key={a.article_id} className="border-l-2 border-[#E9ECEF] pl-3">
+                <li key={`${i}:${id}`} className="border-l-2 border-[#E9ECEF] pl-3">
                   <Link to="/news/$id" params={{ id: a.article_id }} className="text-caption font-semibold leading-snug text-[#343A40] underline-offset-2 hover:underline">
                     {a.article_title}
                   </Link>
@@ -89,12 +105,15 @@ export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: 
               );
             })}
           </ul>
-          {res.missing > 0 ? <p className="mt-2 text-meta text-[#B35C00]">일부 참고자료 정보를 확인할 수 없어요</p> : null}
+          {cur.hasMore ? <LoadMoreButton onClick={loadMore} /> : null}
+          {first && first.missingTotal > 0 ? <p className="mt-2 text-meta text-[#B35C00]">일부 참고자료 정보를 확인할 수 없어요</p> : null}
         </>
       )}
     </div>
   );
 }
+
+type RefItem = { id: string; article: ArticleRow | null };
 
 export function DocIcon({ size = 104 }: { size?: number }) {
   return (

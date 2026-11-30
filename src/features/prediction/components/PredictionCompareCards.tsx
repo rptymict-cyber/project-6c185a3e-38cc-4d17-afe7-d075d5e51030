@@ -74,7 +74,7 @@ export function PredictionCompareCards({
 
       {allowedCount === 0 ? (
         <p className="mt-2 rounded-xl border border-[#E9ECEF] bg-white px-3 py-3 text-caption text-[#495057]">
-          {markets.every((m) => !m.prediction) ? "30일 예측 준비 중 — 비교할 수 있는 날짜가 없어요." : "오늘 이후 유효한 예측 가격이 있는 날짜가 없어요."}
+          {markets.every((m) => !m.prediction) ? "예측 정보를 준비하고 있어요. 비교할 수 있는 날짜가 없어요." : "오늘 이후 비교할 수 있는 예측 날짜가 없어요."}
         </p>
       ) : allowedCount < 2 ? (
         <p className="mt-2 rounded-xl border border-[#FFE3BF] bg-[#FFF9F0] px-3 py-2.5 text-caption text-[#B35C00]">

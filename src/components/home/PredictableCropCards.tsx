@@ -6,7 +6,6 @@ import { CropIcon } from "@/components/crop-icon";
 import { repository, useTildaData } from "@/features/prediction/data/source";
 import { formatKgPrice, homeWeightedAverage, validUnitKg, type HomeAverage } from "@/features/prediction/data/calc";
 import { kstShort, md } from "@/features/prediction/data/dates";
-import { DATA_MODE, SAMPLE_MODE_LABEL } from "@/features/prediction/data/clock";
 
 function ChangeBadge({ avg }: { avg: HomeAverage }) {
   if (avg.status !== "ok" || avg.pct == null) {
@@ -68,7 +67,6 @@ export function PredictableCropCards() {
       <p className="mt-1 text-meta text-[#868E96]">
         선정 시장 평균 · 원/kg
         {data?.release ? ` · AI 데이터 기준 ${md(data.release.release_date)}${data.release.completed_at ? ` ${kstShort(data.release.completed_at)?.split(" ")[1]} 적재` : ""}` : ""}
-        {DATA_MODE === "sample" ? ` · ${SAMPLE_MODE_LABEL}` : ""}
       </p>
 
       <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">

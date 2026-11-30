@@ -43,7 +43,7 @@ export function PredictionScenarioCards({
         <p className="rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">유효한 예상가가 없어 기간 요약을 계산할 수 없어요.</p>
       )}
       {ended ? (
-        <p className="mt-2 text-meta text-[#868E96]">이 예측 기간은 이미 끝났어요 (오늘 {md(today)}).</p>
+        <p className="mt-2 text-meta text-[#868E96]">예측 기간이 종료됐어요 (오늘 {md(today)}).</p>
       ) : remaining ? (
         <p className="mt-2 text-meta text-[#495057]">
           남은 예측({md(today)} 이후): 최고 {kg(remaining.max.value)} · 최저 {kg(remaining.min.value)}원/kg

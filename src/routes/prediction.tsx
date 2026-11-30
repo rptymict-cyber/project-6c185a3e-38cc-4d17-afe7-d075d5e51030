@@ -18,7 +18,6 @@ import { SectionBoundary, SectionTitle, StateNotice } from "@/features/predictio
 import { usePredictionView } from "@/features/prediction/usePredictionView";
 import { applyCropSelection, useOpenSheet, usePredictionScreen } from "@/features/prediction/usePredictionScreen";
 import { loadTilda, repository } from "@/features/prediction/data/source";
-import { DATA_MODE, SAMPLE_MODE_LABEL } from "@/features/prediction/data/clock";
 import { resolveCropId, resolveMarketId } from "@/features/prediction/data/migrate";
 import { formatKgPrice, predictionEndDate } from "@/features/prediction/data/calc";
 import { addDays, md } from "@/features/prediction/data/dates";
@@ -105,7 +104,6 @@ function PredictionPage() {
       <div className="px-4 pb-16 pt-3">
         <div className="sticky top-0 z-20 -mx-4 mb-2 border-b border-[#F1F3F5] bg-white/95 px-4 py-1.5 text-center text-meta font-semibold text-[#495057] backdrop-blur">
           AI 예측은 참고용이며 실제 가격과 다를 수 있어요
-          {DATA_MODE === "sample" ? <span className="ml-1.5 rounded bg-[#FFF4E6] px-1.5 py-0.5 text-[#B35C00]">{SAMPLE_MODE_LABEL}</span> : null}
         </div>
 
         {linkError || store.idNotice ? (
@@ -182,7 +180,7 @@ function PredictionPage() {
             }
           />
         ) : comboState === "preparing" ? (
-          <StateNotice className="mt-4" title="예측 준비 중" description={`${crop?.crop_name} × ${market?.market_name}의 ${store.horizon}일 예측이 아직 공개되지 않았어요.`} />
+          <StateNotice className="mt-4" title="예측 정보를 준비하고 있어요" description={`${crop?.crop_name} × ${market?.market_name}의 ${store.horizon}일 예측이 아직 공개되지 않았어요. 다른 기간이나 시장을 선택해보세요.`} />
         ) : null}
 
         {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
@@ -236,9 +234,10 @@ function PredictionPage() {
                     recommendedDate={recDate}
                     turning={screen.turning}
                     onSelectDate={store.setSelectedDate}
+                    resetKey={`${prediction.prediction_id}:${market?.market_id ?? ""}:${store.horizon}`}
                   />
                 </div>
-                <TurningPointList points={screen.turning} />
+                <TurningPointList key={`${prediction.prediction_id}:${store.horizon}`} points={screen.turning} />
                 <div className="mt-3">
                   <PredictionScenarioCards
                     summary={screen.summary}

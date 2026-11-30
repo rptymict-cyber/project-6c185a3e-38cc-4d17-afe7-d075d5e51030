@@ -20,7 +20,7 @@ export function MarketWeatherLine({
   if (!weather) {
     return (
       <p className="text-meta leading-snug text-[#6C757D]">
-        {compact ? "" : `${mdDow(date)} · ${where} · `}해당 날짜 예보 없음
+        {compact ? "" : `${mdDow(date)} · ${where} · `}해당 날짜의 예보가 없어요
       </p>
     );
   }

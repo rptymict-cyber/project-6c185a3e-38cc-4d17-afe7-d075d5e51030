@@ -10,7 +10,7 @@ import { StateNotice } from "@/features/prediction/components/shared";
 import { dotDate } from "@/features/prediction/data/dates";
 import type { ArticleRow } from "@/features/prediction/data/contract";
 
-export const Route = createFileRoute("/news")({
+export const Route = createFileRoute("/news/")({
   component: NewsPage,
   head: () => ({
     meta: [

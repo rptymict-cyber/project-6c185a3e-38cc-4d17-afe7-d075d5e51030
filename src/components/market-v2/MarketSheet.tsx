@@ -44,7 +44,7 @@ export function MarketSheet({
     const c = ok ? useLocation.getState().coords : null;
     if (!c) {
       toast(
-        `위치 권한이 없어 기본 시장(${DEFAULT_MARKET.name}) 기준으로 보여드려요.`,
+        `현재 위치를 확인하지 못해 기본 시장(${DEFAULT_MARKET.name}) 기준으로 보여드려요.`,
       );
       pick(DEFAULT_MARKET.id, DEFAULT_MARKET.name);
       return;

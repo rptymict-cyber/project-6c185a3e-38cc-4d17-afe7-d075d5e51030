@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { usePredictionView } from "./usePredictionView";
@@ -30,7 +30,18 @@ export function usePredictionScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [version, s.viewpoint, s.cropId, s.marketId, s.horizon, s.quantityKg, s.selectedDate, s.compareMarketIds, s.compareDates, today],
   );
-  return Object.assign(screen, { dataStatus: status });
+  // 차트 축·전환점은 예측 묶음(데이터 버전·예측·시장)에만 의존한다.
+  // 날짜 선택·관점·수량·비교 조건이 바뀌어도 같은 배열을 넘겨 차트 상태가 유지되게 한다.
+  const chartKey = `${version}|${screen.prediction?.prediction_id ?? ""}|${screen.market?.market_id ?? ""}`;
+  const chartCache = useRef<{ key: string; axis: typeof screen.axis; turning: typeof screen.turning } | null>(null);
+  if (!chartCache.current || chartCache.current.key !== chartKey) {
+    chartCache.current = { key: chartKey, axis: screen.axis, turning: screen.turning };
+  }
+  return Object.assign(screen, {
+    axis: chartCache.current.axis,
+    turning: chartCache.current.turning,
+    dataStatus: status,
+  });
 }
 
 export const MARKET_ADJUSTED_TOAST = "선택 품목에 맞는 시장으로 변경했어요";

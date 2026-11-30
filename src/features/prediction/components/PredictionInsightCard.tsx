@@ -51,7 +51,7 @@ export function PredictionInsightCard({
       </div>
 
       {state.kind === "none" ? (
-        <p className="mt-4 text-body-lg font-extrabold">추천 준비 중</p>
+        <p className="mt-4 text-body-lg font-extrabold">추천 정보를 준비하고 있어요</p>
       ) : state.kind === "noDate" ? (
         <p className="mt-4 text-body-lg font-extrabold">추천일 없음</p>
       ) : (

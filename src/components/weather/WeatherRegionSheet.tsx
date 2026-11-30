@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/sheet";
 import { WEATHER_PROVINCES, WEATHER_REGIONS } from "@/lib/mock/weather";
 import { useWeatherRegion } from "@/store/weatherRegion";
-import { useLocation } from "@/store/location";
+import { LOCATION_FAILED_MESSAGE, useLocation } from "@/store/location";
 import { SheetSearch } from "@/components/market-v2/MarketSheet";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +43,7 @@ export function WeatherRegionSheet({
   const useCurrent = async () => {
     const ok = await request();
     if (!ok) {
-      toast("위치 권한이 없어 현재 위치 날씨를 불러올 수 없어요.");
+      toast(LOCATION_FAILED_MESSAGE);
       return;
     }
     setRegionId(null);

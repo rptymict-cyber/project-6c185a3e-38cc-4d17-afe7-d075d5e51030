@@ -95,7 +95,7 @@ function NewsDetailPage() {
             ) : (
               <p className="mt-5 rounded-xl bg-[#F8F9FA] px-3 py-3 text-center text-caption font-semibold text-[#868E96]">원문 링크 없음</p>
             )}
-            <p className="mt-3 text-meta leading-snug text-[#868E96]">원문은 발행 기관 사이트에서 확인해주세요. 본문은 이용 범위 확인 전이라 앱에 싣지 않아요.</p>
+            <p className="mt-3 text-meta leading-snug text-[#868E96]">원문은 발행 기관 사이트에서 확인해주세요.</p>
           </>
         )}
       </article>

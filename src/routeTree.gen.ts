@@ -17,13 +17,13 @@ import { Route as GradesRouteImport } from './routes/grades'
 import { Route as LiveRouteImport } from './routes/live'
 import { Route as MarketRouteImport } from './routes/market'
 import { Route as MarketCompareRouteImport } from './routes/market-compare'
-import { Route as NewsRouteImport } from './routes/news'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PredictionRouteImport } from './routes/prediction'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WeatherRouteImport } from './routes/weather'
 import { Route as MarketIndexRouteImport } from './routes/market.index'
+import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsIdRouteImport } from './routes/news.$id'
 import { Route as NotificationsIndexRouteImport } from './routes/notifications.index'
 import { Route as NotificationsSettingsRouteImport } from './routes/notifications.settings'
@@ -88,11 +88,6 @@ const MarketCompareRoute = MarketCompareRouteImport.update({
   path: '/market-compare',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NewsRoute = NewsRouteImport.update({
-  id: '/news',
-  path: '/news',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NotificationsRoute = NotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
@@ -123,10 +118,15 @@ const MarketIndexRoute = MarketIndexRouteImport.update({
   path: '/',
   getParentRoute: () => MarketRoute,
 } as any)
+const NewsIndexRoute = NewsIndexRouteImport.update({
+  id: '/news/',
+  path: '/news/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NewsIdRoute = NewsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => NewsRoute,
+  id: '/news/$id',
+  path: '/news/$id',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsIndexRoute = NotificationsIndexRouteImport.update({
   id: '/',
@@ -255,7 +255,6 @@ export interface FileRoutesByFullPath {
   '/live': typeof LiveRoute
   '/market': typeof MarketRouteWithChildren
   '/market-compare': typeof MarketCompareRoute
-  '/news': typeof NewsRouteWithChildren
   '/notifications': typeof NotificationsRouteWithChildren
   '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
@@ -266,6 +265,7 @@ export interface FileRoutesByFullPath {
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market/': typeof MarketIndexRoute
+  '/news/': typeof NewsIndexRoute
   '/notifications/': typeof NotificationsIndexRoute
   '/statistics/': typeof StatisticsIndexRoute
   '/watchlist/': typeof WatchlistIndexRoute
@@ -294,7 +294,6 @@ export interface FileRoutesByTo {
   '/grades': typeof GradesRoute
   '/live': typeof LiveRoute
   '/market-compare': typeof MarketCompareRoute
-  '/news': typeof NewsRouteWithChildren
   '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -303,6 +302,7 @@ export interface FileRoutesByTo {
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market': typeof MarketIndexRoute
+  '/news': typeof NewsIndexRoute
   '/notifications': typeof NotificationsIndexRoute
   '/statistics': typeof StatisticsIndexRoute
   '/watchlist': typeof WatchlistIndexRoute
@@ -333,7 +333,6 @@ export interface FileRoutesById {
   '/live': typeof LiveRoute
   '/market': typeof MarketRouteWithChildren
   '/market-compare': typeof MarketCompareRoute
-  '/news': typeof NewsRouteWithChildren
   '/notifications': typeof NotificationsRouteWithChildren
   '/prediction': typeof PredictionRouteWithChildren
   '/search': typeof SearchRoute
@@ -344,6 +343,7 @@ export interface FileRoutesById {
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market/': typeof MarketIndexRoute
+  '/news/': typeof NewsIndexRoute
   '/notifications/': typeof NotificationsIndexRoute
   '/statistics/': typeof StatisticsIndexRoute
   '/watchlist/': typeof WatchlistIndexRoute
@@ -375,7 +375,6 @@ export interface FileRouteTypes {
     | '/live'
     | '/market'
     | '/market-compare'
-    | '/news'
     | '/notifications'
     | '/prediction'
     | '/search'
@@ -386,6 +385,7 @@ export interface FileRouteTypes {
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market/'
+    | '/news/'
     | '/notifications/'
     | '/statistics/'
     | '/watchlist/'
@@ -414,7 +414,6 @@ export interface FileRouteTypes {
     | '/grades'
     | '/live'
     | '/market-compare'
-    | '/news'
     | '/prediction'
     | '/search'
     | '/settings'
@@ -423,6 +422,7 @@ export interface FileRouteTypes {
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market'
+    | '/news'
     | '/notifications'
     | '/statistics'
     | '/watchlist'
@@ -452,7 +452,6 @@ export interface FileRouteTypes {
     | '/live'
     | '/market'
     | '/market-compare'
-    | '/news'
     | '/notifications'
     | '/prediction'
     | '/search'
@@ -463,6 +462,7 @@ export interface FileRouteTypes {
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market/'
+    | '/news/'
     | '/notifications/'
     | '/statistics/'
     | '/watchlist/'
@@ -493,14 +493,15 @@ export interface RootRouteChildren {
   LiveRoute: typeof LiveRoute
   MarketRoute: typeof MarketRouteWithChildren
   MarketCompareRoute: typeof MarketCompareRoute
-  NewsRoute: typeof NewsRouteWithChildren
   NotificationsRoute: typeof NotificationsRouteWithChildren
   PredictionRoute: typeof PredictionRouteWithChildren
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   WeatherRoute: typeof WeatherRoute
+  NewsIdRoute: typeof NewsIdRoute
   StatisticsVarietyRoute: typeof StatisticsVarietyRoute
   WatchlistAddRoute: typeof WatchlistAddRoute
+  NewsIndexRoute: typeof NewsIndexRoute
   StatisticsIndexRoute: typeof StatisticsIndexRoute
   WatchlistIndexRoute: typeof WatchlistIndexRoute
   PredictionReportReportIdRoute: typeof PredictionReportReportIdRoute
@@ -564,13 +565,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/news': {
-      id: '/news'
-      path: '/news'
-      fullPath: '/news'
-      preLoaderRoute: typeof NewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/notifications': {
       id: '/notifications'
       path: '/notifications'
@@ -613,12 +607,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketIndexRouteImport
       parentRoute: typeof MarketRoute
     }
+    '/news/': {
+      id: '/news/'
+      path: '/news'
+      fullPath: '/news/'
+      preLoaderRoute: typeof NewsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/news/$id': {
       id: '/news/$id'
-      path: '/$id'
+      path: '/news/$id'
       fullPath: '/news/$id'
       preLoaderRoute: typeof NewsIdRouteImport
-      parentRoute: typeof NewsRoute
+      parentRoute: typeof rootRouteImport
     }
     '/notifications/': {
       id: '/notifications/'
@@ -798,16 +799,6 @@ const MarketRouteChildren: MarketRouteChildren = {
 const MarketRouteWithChildren =
   MarketRoute._addFileChildren(MarketRouteChildren)
 
-interface NewsRouteChildren {
-  NewsIdRoute: typeof NewsIdRoute
-}
-
-const NewsRouteChildren: NewsRouteChildren = {
-  NewsIdRoute: NewsIdRoute,
-}
-
-const NewsRouteWithChildren = NewsRoute._addFileChildren(NewsRouteChildren)
-
 interface NotificationsSettingsRouteChildren {
   NotificationsSettingsRuleIdRoute: typeof NotificationsSettingsRuleIdRoute
   NotificationsSettingsNewRoute: typeof NotificationsSettingsNewRoute
@@ -872,14 +863,15 @@ const rootRouteChildren: RootRouteChildren = {
   LiveRoute: LiveRoute,
   MarketRoute: MarketRouteWithChildren,
   MarketCompareRoute: MarketCompareRoute,
-  NewsRoute: NewsRouteWithChildren,
   NotificationsRoute: NotificationsRouteWithChildren,
   PredictionRoute: PredictionRouteWithChildren,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   WeatherRoute: WeatherRoute,
+  NewsIdRoute: NewsIdRoute,
   StatisticsVarietyRoute: StatisticsVarietyRoute,
   WatchlistAddRoute: WatchlistAddRoute,
+  NewsIndexRoute: NewsIndexRoute,
   StatisticsIndexRoute: StatisticsIndexRoute,
   WatchlistIndexRoute: WatchlistIndexRoute,
   PredictionReportReportIdRoute: PredictionReportReportIdRoute,

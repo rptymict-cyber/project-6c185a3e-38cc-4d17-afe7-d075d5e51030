@@ -47,11 +47,16 @@ export interface PredictionChartProps {
   recommendedDate: string | null;
   turning: TurningPoint[];
   onSelectDate: (date: string) => void;
+  /**
+   * 차트 묶음 식별자(예측 ID·시장·기간). 이 값이 바뀔 때만 확대/이동·툴팁을 초기화한다.
+   * 날짜 선택·관점·수량·비교 조건 변경으로는 초기화하지 않는다.
+   */
+  resetKey: string;
 }
 
 type Tip = { i: number; kind: "price" | "vol" };
 
-function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedDate, turning, onSelectDate }: PredictionChartProps) {
+function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedDate, turning, onSelectDate, resetKey }: PredictionChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -74,6 +79,14 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const maxEnd = total - 1;
   const idxOf = useMemo(() => new Map(rows.map((r, i) => [r.date, i])), [rows]);
   const turnByDate = useMemo(() => new Map(turning.map((t) => [t.date, t])), [turning]);
+  // 열린 예상가 툴팁은 선택일이 바뀌어도 닫지 않고 새 선택일로 갱신한다
+  useEffect(() => {
+    if (!selectedDate) return;
+    const i = idxOf.get(selectedDate);
+    if (i == null) return;
+    setTip((t) => (t && t.kind === "price" && t.i !== i && rows[t.i]?.future ? { i, kind: "price" } : t));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate, idxOf]);
 
   const winForLevel = useCallback(
     (lv: ZoomLevel): Win => {
@@ -88,11 +101,14 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const [level, setLevel] = useState<ZoomLevel>(0);
   const defaultWin = useMemo(() => winForLevel(0), [winForLevel]);
   const [win, setWin] = useState<Win>(defaultWin);
+  // 품목·시장·기간(실제 예측 묶음)이 바뀔 때만 초기화
+  const defaultWinRef = useRef(defaultWin);
+  defaultWinRef.current = defaultWin;
   useEffect(() => {
     setLevel(0);
-    setWin(defaultWin);
+    setWin(defaultWinRef.current);
     setTip(null);
-  }, [defaultWin, rows]);
+  }, [resetKey]);
 
   const fix = useCallback(
     (w: Win): Win => ({ span: w.span, start: clamp(w.start, minStart, Math.max(minStart, maxEnd - (w.span - 1))) }),
