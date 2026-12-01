@@ -78,19 +78,19 @@ export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: 
     setMore({ key, items: [...cur.items, ...page.items], hasMore: page.hasMore });
   };
   return (
-    <div className="rounded-2xl border border-[#E9ECEF] bg-white p-4">
-      <div className="text-body font-bold text-foreground">참고한 보고서</div>
+    <div>
+      <div className="border-b border-[#EEF0F2] pb-2 text-meta font-bold text-[#495057]">참고한 보고서</div>
       {!ids || ids.length === 0 || !cur ? (
-        <p className="mt-1 text-caption text-[#6C757D]">등록된 참고 보고서가 없어요</p>
+        <p className="mt-3 text-caption text-[#6C757D]">등록된 참고 보고서가 없어요</p>
       ) : (
         <>
-          <ul className="mt-2 space-y-2.5" aria-label="참고한 보고서 목록">
+          <ul aria-label="참고한 보고서 목록">
             {cur.items.map(({ id, article: a }, i) => {
               if (!a) return null;
               const url = safeExternalUrl(a.article_url);
               return (
-                <li key={`${i}:${id}`} className="border-l-2 border-[#E9ECEF] pl-3">
-                  <Link to="/news/$id" params={{ id: a.article_id }} className="text-caption font-semibold leading-snug text-[#343A40] underline-offset-2 hover:underline">
+                <li key={`${i}:${id}`} className="border-t border-[#EEF0F2] py-3 first:border-t-0">
+                  <Link to="/news/$id" params={{ id: a.article_id }} className="text-caption font-bold leading-snug text-foreground underline-offset-2 hover:underline">
                     {a.article_title}
                   </Link>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-meta text-[#868E96]">

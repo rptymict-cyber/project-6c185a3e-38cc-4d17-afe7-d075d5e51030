@@ -26,15 +26,15 @@ const AXIS_Y = VOL_TOP + VOL_H + 16;
 const H = AXIS_Y + 6;
 const Y_STEPS = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
 
-const ACTUAL = "#5E8F6B";
-const PRED = "#2E9E6B";
+const ACTUAL = "#495057";
+const PRED = "#2E7A2E";
 const UP = "#E03B3B";
 const DOWN = "#1971C2";
 const TURN = "#C9A227";
 const REC = "#145A3A";
 const VOL_FILL = "rgba(108,117,125,0.45)";
 const FOCUS = "#212529";
-const BAND_FILL = "rgba(46,158,107,0.20)";
+const BAND_FILL = "rgba(58,138,58,0.18)";
 const CLOSED_FILL = "rgba(173,181,189,0.13)";
 /** 어두운 툴팁 위 상한/하한 색 (#111827 대비 4.5:1 이상) */
 const TIP_UP = "#FF8A8A";
@@ -445,10 +445,10 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       lines.push(<TipRow key="a" label="실제 시세" value={`${formatKgPrice(kg(r.actual))}원/kg`} strong />);
     } else {
       y = yOf(kg(r.median)!);
-      if (r.p50) lines.push(<TipRow key="h" label="구간 상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} color={TIP_UP} />);
+      if (r.p50) lines.push(<TipRow key="h" label="예측 상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} color={TIP_UP} />);
       lines.push(<TipRow key="m" label="예상 시세" value={`${formatKgPrice(kg(r.median))}원/kg`} strong />);
       if (r.p50) {
-        lines.push(<TipRow key="l" label="구간 하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} color={TIP_DOWN} />);
+        lines.push(<TipRow key="l" label="예측 하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} color={TIP_DOWN} />);
         lines.push(<div key="r50" className="mt-0.5 text-[#CED4DA]">50% 예측 범위</div>);
       } else lines.push(<div key="nr" className="mt-0.5 text-[#CED4DA]">범위 정보 없음</div>);
     }
@@ -505,7 +505,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   return (
     <div>
       <div className="flex min-h-11 items-center justify-between gap-2">
-        <span className="rounded-full bg-[#F0F9F0] px-2 py-0.5 text-meta font-bold text-[#1F5C1F]">
+        <span className="text-meta font-semibold tabular-nums text-[#495057]">
           {rows[firstVis] && rows[lastVis] ? `${md(rows[firstVis]!.date)} ~ ${md(rows[lastVis]!.date)}` : ""}
         </span>
         {!isDefault ? (
@@ -513,7 +513,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
             type="button"
             onClick={resetView}
             aria-label="선택한 예측 기간 전체 보기"
-            className="-mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-meta font-bold text-[#1F7A50] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#2E9E6B]"
+            className="inline-flex h-11 shrink-0 items-center justify-center rounded-lg border border-[#DEE2E6] bg-white px-3 text-meta font-bold text-[#495057] focus-visible:outline-2 focus-visible:outline-[#2E9E6B]"
           >
             전체 기간
           </button>
@@ -676,13 +676,11 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
           {cellW < 24
             ? visible.map(({ r, i }) => (r.status === "closed" && inPlot(i) ? <circle key={`cd-${i}`} cx={xOf(i)} cy={VOL_TOP + VOL_H + 4} r={1.6} fill="#ADB5BD" /> : null))
             : null}
+          {/* 선택 날짜는 축 위 진한 글자로만 (검은 점·배지 없음) */}
           {focusIn ? (
-            <g>
-              <rect x={clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18) - 18} y={AXIS_Y - 11} width={36} height={15} rx={7.5} fill={FOCUS} />
-              <text x={clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18)} y={AXIS_Y} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#fff">
-                {md(rows[focusIdx!]!.date)}
-              </text>
-            </g>
+            <text x={clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18)} y={AXIS_Y} textAnchor="middle" fontSize={10.5} fontWeight={800} fill={FOCUS}>
+              {md(rows[focusIdx!]!.date)}
+            </text>
           ) : null}
         </svg>
         {tipNode}

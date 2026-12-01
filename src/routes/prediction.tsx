@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { applyMarketSelection } from "@/lib/goto-market";
 import { AppShell } from "@/components/app-shell";
@@ -112,13 +112,13 @@ function PredictionPage() {
 
   return (
     <AppShell screenId="PRED-001_AI시세예측" screenState={screenState} header={<AppHeader title="AI 시세 예측" showRefresh={false} />}>
-      <div className="px-4 pb-16 pt-3">
-        <div className="sticky top-0 z-20 -mx-4 mb-2 border-b border-[#F1F3F5] bg-white/95 px-4 py-1.5 text-center text-meta font-semibold text-[#495057] backdrop-blur">
+      <div className="px-4 pb-16">
+        <div className="sticky top-0 z-20 -mx-4 border-b border-[#E9ECEF] bg-[#F8F9FA]/95 px-4 py-2 text-center text-meta font-semibold text-[#495057] backdrop-blur">
           AI 예측은 참고용이며 실제 가격과 다를 수 있어요
         </div>
 
         {linkError || store.idNotice ? (
-          <div role="alert" className="mb-2 flex items-start gap-2 rounded-xl bg-[#FFF4E6] px-3 py-2 text-meta font-semibold text-[#B35C00]">
+          <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-[#FFF4E6] px-3 py-2 text-meta font-semibold text-[#B35C00]">
             <span className="flex-1">{linkError ?? store.idNotice}</span>
             <button
               type="button"
@@ -133,6 +133,7 @@ function PredictionPage() {
           </div>
         ) : null}
 
+        <Band first>
         <PredictionConditionGrid
           viewpoint={store.viewpoint}
           onViewpointChange={store.setViewpoint}
@@ -200,7 +201,7 @@ function PredictionPage() {
         {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
           <>
             <SectionBoundary name="추천">
-              <div className="mt-3">
+              <div className="mt-4">
                 <PredictionInsightCard
                   viewpoint={store.viewpoint}
                   state={screen.recState}
@@ -221,11 +222,16 @@ function PredictionPage() {
                 />
               </div>
             </SectionBoundary>
+          </>
+        ) : null}
+        </Band>
 
-            <section className="mt-5">
+        {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
+          <>
+            <Band label="가격 예측 차트">
               <SectionTitle>가격 예측 차트</SectionTitle>
               <SectionBoundary name="가격 예측 차트">
-                <div className="rounded-2xl border border-[#E9ECEF] bg-white p-3">
+                <div>
                   <PredictionChart
                     rows={screen.axis}
                     unitKg={unitKg}
@@ -241,7 +247,7 @@ function PredictionPage() {
                   date={screen.selectedDate}
                   day={screen.selectedDay}
                   isRecommended={!!recDate && recDate === screen.selectedDate}
-                  recommendationShowsPrice={screen.recState.kind === "ok" && !screen.recState.past}
+                  recommendationPast={(screen.recState.kind === "ok" || screen.recState.kind === "noPrice") && screen.recState.past}
                   isFarmer={isFarmer}
                   unitKg={unitKg}
                   quantityKg={store.quantityKg}
@@ -250,7 +256,7 @@ function PredictionPage() {
                   onOpenRange={() => screen.selectedDate && openSheet("/prediction/sheet/range", { date: screen.selectedDate })}
                 />
                 <TurningPointList key={`${prediction.prediction_id}:${store.horizon}`} points={screen.turning} />
-                <div className="mt-4">
+                <div className="mt-5">
                   <PredictionScenarioCards
                     summary={screen.summary}
                     remaining={screen.remaining}
@@ -262,12 +268,12 @@ function PredictionPage() {
                   />
                 </div>
               </SectionBoundary>
-            </section>
+            </Band>
           </>
         ) : null}
 
         {screen.dataStatus === "ready" && screen.compare ? (
-          <div className="mt-5">
+          <Band>
             <SectionBoundary name="출하·매입 비교">
               <PredictionCompareCards
                 isFarmer={isFarmer}
@@ -280,12 +286,12 @@ function PredictionPage() {
                 onPickMarket={() => openSheet("/prediction/sheet/compare-markets")}
               />
             </SectionBoundary>
-          </div>
+          </Band>
         ) : null}
 
         {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
           <>
-          <section className="mt-5">
+          <Band label="시장 날씨">
             <SectionTitle>시장 날씨</SectionTitle>
             <SectionBoundary name="시장 날씨">
               <MarketWeatherCard
@@ -294,25 +300,36 @@ function PredictionPage() {
                 marketName={market?.market_name ?? null}
               />
             </SectionBoundary>
-          </section>
-          <section className="mt-5 space-y-2">
+          </Band>
+          <Band label="예측 근거">
             <SectionTitle>예측 근거</SectionTitle>
             <SectionBoundary name="가격 전망 리포트">
               <PredictionReportCard lookup={screen.report} crop={crop} />
             </SectionBoundary>
             <SectionBoundary name="참고한 보고서">
-              <ReferencedArticles ids={screen.report?.report.referenced_article_ids ?? null} repo={repository} />
+              <div className="mt-5">
+                <ReferencedArticles ids={screen.report?.report.referenced_article_ids ?? null} repo={repository} />
+              </div>
             </SectionBoundary>
-          </section>
+          </Band>
           </>
         ) : null}
 
-        <p className="mt-5 px-2 text-center text-meta leading-snug text-[#868E96]">
+        <p className="mt-2 px-2 text-center text-meta leading-snug text-[#868E96]">
           예상 시세는 실제 시세와 다를 수 있어요. 최종 판단은 사용자에게 있어요.
         </p>
       </div>
       <Outlet />
     </AppShell>
+  );
+}
+
+/** 화면 구획: 흰 바탕 + 구획 사이 8px 옅은 회색 띠 (카드 테두리 대신 면으로 구분) */
+function Band({ children, first = false, label }: { children: ReactNode; first?: boolean; label?: string }) {
+  return (
+    <section aria-label={label} className={first ? "-mx-4 px-4 pb-6" : "-mx-4 border-t-8 border-[#F1F3F5] px-4 py-6"}>
+      {children}
+    </section>
   );
 }
 

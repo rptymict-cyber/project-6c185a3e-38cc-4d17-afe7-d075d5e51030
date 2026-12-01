@@ -40,7 +40,7 @@ export function PredictionScenarioCards({
         {rangeStart && rangeEnd ? `${periodLabel(rangeStart, rangeEnd)} 예상 시세 · ` : "예상 시세 · "}원/kg
       </div>
       {summary ? (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 border-y border-[#EEF0F2]">
           <Card title="최고 예상가" value={kg(summary.max.value)} sub={dateText(summary.max.dates)} tone="up" />
           <Card title="평균 예상가" value={kg(summary.avg)} sub={hasClosedDays ? "휴장일 제외" : ""} tone="mid" />
           <Card title="최저 예상가" value={kg(summary.min.value)} sub={dateText(summary.min.dates)} tone="down" />
@@ -61,12 +61,7 @@ export function PredictionScenarioCards({
 
 function Card({ title, value, sub, tone }: { title: string; value: string; sub: string; tone: "up" | "mid" | "down" }) {
   return (
-    <div
-      className={
-        "min-w-0 rounded-[13px] p-2.5 text-center " +
-        (tone === "mid" ? "border-2 border-[#2E9E6B] bg-[#F0F9F0]" : "border border-[#E9ECEF] bg-white")
-      }
-    >
+    <div className="min-w-0 border-l border-[#EEF0F2] px-1 py-3 text-center first:border-l-0">
       <div className={"break-keep text-meta font-bold leading-tight " + (tone === "up" ? "text-[#C92A2A]" : tone === "down" ? "text-[#1864AB]" : "text-[#1F5C1F]")}>
         {title}
       </div>

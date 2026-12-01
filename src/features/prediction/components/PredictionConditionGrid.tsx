@@ -24,7 +24,7 @@ function ConditionCell({
       onClick={onClick}
       aria-label={`${label}: ${value}. 변경하기`}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-xl border border-[#E9ECEF] bg-white px-3 py-2.5 text-left active:bg-[#F8F9FA] focus-visible:outline-2 focus-visible:outline-[#2E9E6B]",
+        "flex min-h-16 w-full items-center justify-between gap-2 rounded-xl border border-[#E3E8E5] bg-white px-3.5 py-2.5 text-left active:bg-[#F8F9FA] focus-visible:outline-2 focus-visible:outline-[#2E9E6B]",
         className,
       )}
     >
@@ -71,7 +71,7 @@ export function PredictionConditionGrid({
   const isFarmer = viewpoint === "farmer";
   return (
     <div>
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#F1F3F5] p-1" role="tablist" aria-label="관점 선택">
+      <div className="-mx-4 grid grid-cols-2 border-b border-[#E9ECEF] bg-white" role="tablist" aria-label="관점 선택">
         {(
           [
             ["farmer", "농민"],
@@ -94,8 +94,10 @@ export function PredictionConditionGrid({
                 }
               }}
               className={cn(
-                "h-10 rounded-lg text-caption font-semibold focus-visible:outline-2 focus-visible:outline-[#2E9E6B]",
-                active ? "bg-white text-[#1F5C1F] shadow-sm" : "text-[#868E96]",
+                "relative h-12 text-caption focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2E9E6B]",
+                active
+                  ? "font-extrabold text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-primary"
+                  : "font-semibold text-[#6C757D]",
               )}
             >
               {l}
@@ -104,7 +106,7 @@ export function PredictionConditionGrid({
         })}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2">
         <ConditionCell label="품목" value={cropLabel ?? "선택해주세요"} placeholder={!cropLabel} onClick={onCropClick} />
         <ConditionCell
           label="도매시장"
@@ -127,7 +129,7 @@ export function PredictionConditionGrid({
         <div className="mb-1 text-meta font-medium text-[#868E96]" id="horizon-label">
           예측 기간
         </div>
-        <div className="flex items-center gap-1 rounded-full bg-[#F1F3F5] p-1" role="tablist" aria-labelledby="horizon-label">
+        <div className="flex items-center gap-1 rounded-xl bg-[#F4F6F5] p-1" role="tablist" aria-labelledby="horizon-label">
           {HORIZONS.map((d) => {
             const active = horizon === d;
             return (
@@ -138,8 +140,8 @@ export function PredictionConditionGrid({
                 aria-selected={active}
                 onClick={() => onHorizonChange(d)}
                 className={cn(
-                  "h-9 flex-1 rounded-full text-caption font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#2E9E6B]",
-                  active ? "bg-white text-[#1F5C1F] shadow-sm" : "text-[#6C757D]",
+                  "h-11 flex-1 rounded-lg text-caption transition-colors focus-visible:outline-2 focus-visible:outline-[#2E9E6B]",
+                  active ? "bg-white font-extrabold text-primary-hover shadow-[inset_0_0_0_1.5px_var(--primary-hover)]" : "font-semibold text-[#495057]",
                 )}
               >
                 {d}일
