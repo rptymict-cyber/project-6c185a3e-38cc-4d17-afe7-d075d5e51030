@@ -1,17 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Check, ChevronRight, Scale, Store } from "lucide-react";
+import { ChevronRight, Scale, Store } from "lucide-react";
 import { toast } from "sonner";
 import { DetailHeader } from "@/components/detail-header";
 import { AppShell } from "@/components/app-shell";
 import { CropIcon } from "@/components/crop-icon";
 import { cn } from "@/lib/utils";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
 import { useCropSelection } from "@/store/cropSelection";
 import { getCategoryById, getItemById, getVarietyById } from "@/lib/catalog-service";
 import { MARKETS } from "@/lib/mock/markets";
@@ -284,33 +279,13 @@ function UnitPickerSheet({
   onSelect: (unit: string) => void;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl p-0">
-        <SheetHeader className="px-5 pt-5">
-          <SheetTitle className="text-subtitle font-bold">단위 선택</SheetTitle>
-        </SheetHeader>
-        <ul className="px-2 pb-6 pt-2">
-          {UNIT_OPTIONS.map((u) => {
-            const active = u === selected;
-            return (
-              <li key={u}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(u)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded-[10px] px-3 py-3 text-left text-body",
-                    active ? "bg-[#F0F9F0] font-bold text-[#1F5C1F]" : "text-foreground",
-                  )}
-                >
-                  {u}
-                  {active && <Check className="h-4 w-4 text-[#3A8A3A]" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title="단위 선택">
+      <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="단위">
+        {UNIT_OPTIONS.map((u) => (
+          <SheetOptionRow key={u} selected={u === selected} title={u} onClick={() => onSelect(u)} />
+        ))}
+      </div>
+    </BottomSheet>
   );
 }
 
@@ -326,60 +301,13 @@ function MarketPickerSheet({
   onSelect: (id: string, name: string) => void;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="max-h-[85dvh] overflow-y-auto rounded-t-2xl p-0"
-      >
-        <SheetHeader className="px-5 pt-5">
-          <SheetTitle className="text-subtitle font-bold">도매시장 선택</SheetTitle>
-        </SheetHeader>
-        <ul className="mt-3">
-          <li className="border-b border-[#F1F3F5]">
-            <button
-              type="button"
-              onClick={() => onSelect(ALL_MARKET_ID, ALL_MARKET_NAME)}
-              className={cn(
-                "flex w-full items-center justify-between px-5 py-3.5 text-left text-body font-semibold",
-                selectedId === ALL_MARKET_ID ? "text-[#1F5C1F]" : "text-foreground",
-              )}
-            >
-              전체 시장
-              {selectedId === ALL_MARKET_ID && (
-                <Check className="h-4 w-4 text-[#3A8A3A]" />
-              )}
-            </button>
-          </li>
-          {MARKETS.map((m) => {
-            const active = m.id === selectedId;
-            return (
-              <li key={m.id} className="border-b border-[#F1F3F5]">
-                <button
-                  type="button"
-                  onClick={() => onSelect(m.id, m.name)}
-                  className="flex w-full items-center gap-3 px-5 py-3.5 text-left active:bg-[#F8F9FA]"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div
-                      className={cn(
-                        "text-body-lg font-bold",
-                        active ? "text-[#1F5C1F]" : "text-foreground",
-                      )}
-                    >
-                      {m.name}
-                    </div>
-                    <div className="mt-0.5 text-caption text-[#6C757D]">
-                      {m.region}
-                    </div>
-                  </div>
-                  {active && <Check className="h-4 w-4 text-[#3A8A3A]" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="h-4" />
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title="도매시장 선택">
+      <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="도매시장">
+        <SheetOptionRow selected={selectedId === ALL_MARKET_ID} title="전체 시장" onClick={() => onSelect(ALL_MARKET_ID, ALL_MARKET_NAME)} />
+        {MARKETS.map((m) => (
+          <SheetOptionRow key={m.id} selected={m.id === selectedId} title={m.name} subtitle={m.region} onClick={() => onSelect(m.id, m.name)} />
+        ))}
+      </div>
+    </BottomSheet>
   );
 }

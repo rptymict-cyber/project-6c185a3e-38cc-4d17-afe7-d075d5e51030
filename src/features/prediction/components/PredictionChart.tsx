@@ -1,13 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { RotateCcw } from "lucide-react";
 import type { AxisRow, TurningPoint } from "../data/calc";
-import { formatKgPrice, pricePerKg, TURNING_LABEL } from "../data/calc";
+import { axisExtrema, formatKgPrice, pricePerKg, TURNING_LABEL } from "../data/calc";
 import { md, mdDow } from "../data/dates";
 
 /**
  * 가격 예측 차트 — 연속 달력 날짜 축.
  * - 빠진 날짜는 null 그대로: 선·범위 띠를 끊고 보간하지 않는다.
  * - 과거 실제선(실선) / 미래 중앙 예상가(점선) / 50% 예측 범위 띠(제공 하한~상한).
+ * - 휴장: 과거는 확인된 market_holiday, 미래는 is_market_closed만. 옅은 날짜 칸 + 작은 "휴장" 표시, 선·띠는 끊는다.
+ * - 거래량: 가격 아래 별도 영역(같은 날짜축·확대/이동 공유), 실제 trade_volume_kg만, 자기 영역에서만 높이 정규화.
  * - 핀치·휠 = 확대/축소, 드래그 = 이동, 키보드 ←/→ 날짜 이동 · Enter 선택 · +/- 확대.
  * - 선택은 index가 아닌 date로 연결한다.
  */
@@ -15,8 +16,14 @@ import { md, mdDow } from "../data/dates";
 const MAX_PAST_DAYS = 90;
 const TAP_MOVE_PX = 8;
 const PINCH_STEP_RATIO = 1.2;
-const H = 230;
-const PAD = { top: 30, right: 14, bottom: 26, left: 48 };
+const PAD = { top: 30, right: 14, left: 48 };
+/** 가격 영역 높이 */
+const PRICE_H = 160;
+/** 거래량 영역 (가격 영역 아래) */
+const VOL_TOP = PAD.top + PRICE_H + 24;
+const VOL_H = 44;
+const AXIS_Y = VOL_TOP + VOL_H + 16;
+const H = AXIS_Y + 6;
 const Y_STEPS = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
 
 const ACTUAL = "#5E8F6B";
@@ -25,14 +32,53 @@ const UP = "#E03B3B";
 const DOWN = "#1971C2";
 const TURN = "#C9A227";
 const REC = "#145A3A";
-const VOL_FILL = "rgba(94,143,107,0.22)";
+const VOL_FILL = "rgba(108,117,125,0.45)";
+const FOCUS = "#212529";
 const BAND_FILL = "rgba(46,158,107,0.20)";
-const CLOSED_FILL = "rgba(173,181,189,0.22)";
+const CLOSED_FILL = "rgba(173,181,189,0.13)";
+/** 어두운 툴팁 위 상한/하한 색 (#111827 대비 4.5:1 이상) */
+const TIP_UP = "#FF8A8A";
+const TIP_DOWN = "#7CC4FF";
 
 type ZoomLevel = -1 | 0 | 1;
 interface Win {
   start: number;
   span: number;
+}
+
+/** 같은 예측 묶음(resetKey)으로 다시 그려질 때(예: 시세 화면에서 복귀) 확대/이동 범위를 되살리기 위한 마지막 뷰 */
+const VIEW_KEY = "agdict:predictionChartViews";
+type SavedView = { level: ZoomLevel; win: Win };
+/**
+ * 예측 묶음(resetKey)별 마지막 확대/이동. 같은 묶음으로 다시 그려질 때(시세 화면 복귀·새로고침 후 복귀) 되살린다.
+ * 묶음별로 따로 보관해 잠깐 다른 묶음이 그려져도 덮어쓰지 않는다 (최근 10개, sessionStorage).
+ */
+const savedViews: Map<string, SavedView> = readStoredViews();
+function readStoredViews(): Map<string, SavedView> {
+  const out = new Map<string, SavedView>();
+  try {
+    if (typeof window === "undefined") return out;
+    const arr = JSON.parse(window.sessionStorage.getItem(VIEW_KEY) ?? "[]") as Array<[unknown, { level?: unknown; win?: { start?: unknown; span?: unknown } }]>;
+    for (const [key, v] of Array.isArray(arr) ? arr : []) {
+      const start = Number(v?.win?.start);
+      const span = Number(v?.win?.span);
+      if (typeof key !== "string" || (v.level !== -1 && v.level !== 0 && v.level !== 1) || !Number.isFinite(start) || !Number.isFinite(span) || span < 1) continue;
+      out.set(key, { level: v.level, win: { start, span } });
+    }
+  } catch {
+    /* 손상된 값은 무시 */
+  }
+  return out;
+}
+function saveView(key: string, v: SavedView) {
+  savedViews.delete(key);
+  savedViews.set(key, v);
+  while (savedViews.size > 10) savedViews.delete(savedViews.keys().next().value as string);
+  try {
+    window.sessionStorage.setItem(VIEW_KEY, JSON.stringify([...savedViews]));
+  } catch {
+    /* 저장 불가 환경은 무시 */
+  }
 }
 
 function clamp(v: number, lo: number, hi: number) {
@@ -98,17 +144,34 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     [N, baseIdx, futureCount],
   );
 
-  const [level, setLevel] = useState<ZoomLevel>(0);
   const defaultWin = useMemo(() => winForLevel(0), [winForLevel]);
-  const [win, setWin] = useState<Win>(defaultWin);
-  // 품목·시장·기간(실제 예측 묶음)이 바뀔 때만 초기화
+  const restoredView = savedViews.get(resetKey);
+  const restored = !!restoredView;
+  const [level, setLevel] = useState<ZoomLevel>(() => restoredView?.level ?? 0);
+  const [win, setWin] = useState<Win>(() => restoredView?.win ?? defaultWin);
+  // 품목·시장·기간(실제 예측 묶음)이 바뀔 때만 초기화. 같은 묶음으로 다시 마운트되면 마지막 뷰 유지
   const defaultWinRef = useRef(defaultWin);
   defaultWinRef.current = defaultWin;
+  const mounted = useRef(false);
+  const viewKey = useRef(resetKey);
   useEffect(() => {
-    setLevel(0);
-    setWin(defaultWinRef.current);
+    viewKey.current = resetKey;
+    if (!mounted.current) {
+      mounted.current = true;
+      if (restored) return;
+    }
+    // 다른 묶음으로 바뀌면: 그 묶음의 저장된 뷰가 있으면 사용, 없으면 기본
+    const v = savedViews.get(resetKey);
+    setLevel(v?.level ?? 0);
+    setWin(v?.win ?? defaultWinRef.current);
     setTip(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
+  // 사용자가 바꾼 뷰만 현재 묶음에 저장 (묶음 전환 직후의 이전 값은 저장하지 않음)
+  useEffect(() => {
+    if (viewKey.current !== resetKey) return;
+    saveView(resetKey, { level, win });
+  }, [resetKey, level, win]);
 
   const fix = useCallback(
     (w: Win): Win => ({ span: w.span, start: clamp(w.start, minStart, Math.max(minStart, maxEnd - (w.span - 1))) }),
@@ -128,7 +191,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   );
 
   const plotW = Math.max(10, width - PAD.left - PAD.right);
-  const plotH = H - PAD.top - PAD.bottom;
+  const plotH = PRICE_H;
   const denom = Math.max(1, win.span - 1);
   const xOf = (i: number) => PAD.left + ((i - win.start) / denom) * plotW;
 
@@ -160,10 +223,11 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   }, [visLo, visHi, rows, unitKg]);
   const yOf = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
 
-  // 거래량: trade_volume_kg만 사용. null = 막대 없음, 0 = 0
-  const volMax = Math.max(1, ...rows.filter((r) => !r.future && r.volumeKg != null).map((r) => r.volumeKg!));
+  // 거래량: trade_volume_kg만 사용. null = 막대 없음, 0 = 0, 미래 = 없음. 보이는 범위에서 자기 영역만 정규화
+  const volMax = Math.max(1, ...visible.filter(({ r }) => !r.future && r.volumeKg != null).map(({ r }) => r.volumeKg!));
   const barW = Math.min(14, Math.max(1.5, (plotW / Math.max(1, win.span)) * 0.6));
-  const volH = (v: number) => (v / volMax) * plotH * 0.25;
+  const volH = (v: number) => (v / volMax) * VOL_H;
+  const cellW = plotW / denom;
 
   // ── 경로: null에서 끊는다 (보간 없음)
   const segments = (pick: (r: AxisRow) => number | null) => {
@@ -203,10 +267,10 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   })();
   const firstPredIdx = baseIdx + 1 < total ? baseIdx + 1 : -1;
 
-  // 최고/최저 (기간 내 유효 median)
-  const futVals = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.future && r.median != null);
-  const maxF = futVals.length ? futVals.reduce((a, b) => (b.r.median! > a.r.median! ? b : a)) : null;
-  const minF = futVals.length ? futVals.reduce((a, b) => (b.r.median! < a.r.median! ? b : a)) : null;
+  // 최고/최저: 예측 묶음 전체의 유효 median (보이는 범위로 다시 뽑지 않음). 라벨은 동률 중 날짜순 첫 지점
+  const extrema = useMemo(() => axisExtrema(rows), [rows]);
+  const maxI = extrema ? idxOf.get(extrema.max.dates[0]!) : undefined;
+  const minI = extrema ? idxOf.get(extrema.min.dates[0]!) : undefined;
   const inPlot = (i: number) => xOf(i) >= PAD.left - 0.5 && xOf(i) <= PAD.left + plotW + 0.5;
 
   // ── 제스처
@@ -256,22 +320,16 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     setWin(fix({ span: g.startWin.span, start: g.startWin.start - dx * (denom / plotW) }));
   };
 
+  // 가격·거래량 영역 어느 쪽을 눌러도 같은 날짜를 탐색한다 (미래 날짜는 선택일로도 반영)
   const choose = (i: number, kind: Tip["kind"]) => {
     setTip({ i, kind });
     const r = rows[i];
-    if (r?.future && kind === "price") onSelectDate(r.date);
+    if (r?.future) onSelectDate(r.date);
   };
 
   const tapAt = (cx: number, cy: number) => {
     const [x, y] = localXY(cx, cy) as [number, number];
-    const baseY = PAD.top + plotH;
-    const hitVol = visible.find(
-      ({ r, i }) => !r.future && r.volumeKg != null && Math.abs(xOf(i) - x) <= Math.max(barW / 2 + 4, 8) && y >= baseY - volH(r.volumeKg) - 4 && y <= baseY + 4,
-    );
-    if (hitVol && y > baseY - plotH * 0.3) {
-      choose(hitVol.i, "vol");
-      return;
-    }
+    const kind: Tip["kind"] = y >= VOL_TOP - 8 ? "vol" : "price";
     let best = -1;
     let bd = Infinity;
     for (const { i } of visible) {
@@ -285,7 +343,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       setTip(null);
       return;
     }
-    choose(best, "price");
+    choose(best, kind);
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const g = gesture.current;
@@ -332,11 +390,11 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       e.preventDefault();
       const next = clamp(cur + (e.key === "ArrowLeft" ? -1 : 1), minStart, maxEnd);
-      setTip({ i: next, kind: "price" });
+      setTip((t) => ({ i: next, kind: t?.kind ?? "price" }));
       if (next < win.start || next > win.start + win.span - 1) setWin(fix({ span: win.span, start: next - Math.floor(win.span / 2) }));
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      choose(cur, "price");
+      choose(cur, tip?.kind ?? "price");
     } else if (e.key === "+" || e.key === "=") stepZoom(-1);
     else if (e.key === "-") stepZoom(1);
     else if (e.key === "Escape") setTip(null);
@@ -368,7 +426,8 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const boundaryX = firstPredIdx >= 0 ? xOf(firstPredIdx) - (plotW / denom) / 2 : null;
   const showBoundary = boundaryX != null && boundaryX >= PAD.left && boundaryX <= PAD.left + plotW;
 
-  // ── 툴팁
+  // ── 툴팁: 가격·거래량 어느 영역에서 열어도 같은 날짜 정보를 보여준다
+  const kgVol = (v: number) => `${v.toLocaleString("ko-KR")}kg`;
   const tipNode = (() => {
     if (!tip) return null;
     const r = rows[tip.i];
@@ -377,41 +436,30 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     let y = PAD.top + plotH / 2;
     const lines: React.ReactNode[] = [<div key="d" className="font-bold">{mdDow(r.date)}</div>];
     const t = turnByDate.get(r.date);
-    if (tip.kind === "vol") {
-      y = PAD.top + plotH - (r.volumeKg != null ? volH(r.volumeKg) : 0);
-      lines.push(
-        <div key="v" className="mt-0.5 tabular-nums">
-          거래량 {r.volumeKg == null ? "정보 없음" : r.volumeKg >= 1000 ? `${(r.volumeKg / 1000).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}톤` : `${r.volumeKg.toLocaleString("ko-KR")}kg`}
-        </div>,
-      );
-    } else if (r.status === "closed") {
+    if (r.status === "closed") {
       lines.push(<div key="c" className="mt-0.5">휴장</div>);
-    } else if (r.status === "noData") {
-      lines.push(<div key="n" className="mt-0.5">데이터 없음</div>);
-    } else if (r.status === "noForecast") {
-      lines.push(<div key="n" className="mt-0.5">예측 정보 없음</div>);
+    } else if (r.status === "noData" || r.status === "noForecast") {
+      lines.push(<div key="n" className="mt-0.5">가격 정보 없음</div>);
     } else if (r.status === "actual") {
       y = yOf(kg(r.actual)!);
-      lines.push(
-        <div key="a" className="mt-0.5">
-          <TipRow label="실제 시세" value={`${formatKgPrice(kg(r.actual))}원/kg`} strong />
-        </div>,
-        <div key="av" className="text-white/80">
-          거래량 {r.volumeKg == null ? "정보 없음" : `${r.volumeKg.toLocaleString("ko-KR")}kg`}
-        </div>,
-      );
+      lines.push(<TipRow key="a" label="실제 시세" value={`${formatKgPrice(kg(r.actual))}원/kg`} strong />);
     } else {
       y = yOf(kg(r.median)!);
-      if (r.p50) lines.push(<TipRow key="h" label="상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} />);
+      if (r.p50) lines.push(<TipRow key="h" label="구간 상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} color={TIP_UP} />);
       lines.push(<TipRow key="m" label="예상 시세" value={`${formatKgPrice(kg(r.median))}원/kg`} strong />);
-      if (r.p50) lines.push(<TipRow key="l" label="하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} />);
-      else lines.push(<div key="nr" className="text-white/75">범위 정보 없음</div>);
+      if (r.p50) {
+        lines.push(<TipRow key="l" label="구간 하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} color={TIP_DOWN} />);
+        lines.push(<div key="r50" className="mt-0.5 text-[#CED4DA]">50% 예측 범위</div>);
+      } else lines.push(<div key="nr" className="mt-0.5 text-[#CED4DA]">범위 정보 없음</div>);
     }
+    // 실제 날짜만 거래량 (미래 거래량은 만들지 않음)
+    if (!r.future) lines.push(<TipRow key="v" label="거래량" value={r.volumeKg == null ? "정보 없음" : kgVol(r.volumeKg)} />);
     if (t) lines.push(<div key="t" className="mt-0.5 font-bold text-[#F5D565]">전환점 · {t.type ? TURNING_LABEL[t.type] : "유형 미제공"}</div>);
-    if (r.date === recommendedDate) lines.push(<div key="r" className="mt-0.5 font-bold text-[#A6F0CB]">추천일</div>);
-    // 좁은 폭에서도 "2,992.7원/kg"가 숫자·단위 사이에서 줄바꿈되지 않도록 행은 nowrap, 폭은 차트 안에서 최대 200
-    const bw = Math.max(150, Math.min(200, width - 4));
-    const left = clamp(x - bw / 2, 2, width - bw - 2);
+    if (r.date === recommendedDate) lines.push(<div key="rec" className="mt-0.5 font-bold text-[#A6F0CB]">추천일</div>);
+    if (tip.kind === "vol") y = VOL_TOP;
+    // 좁은 폭에서도 "3,191.5원/kg"가 숫자·단위 사이에서 줄바꿈되지 않도록 행은 nowrap, 폭은 차트 안에서만
+    const bw = Math.max(150, Math.min(204, width - 4));
+    const left = clamp(x - bw / 2, 2, Math.max(2, width - bw - 2));
     return (
       <div
         role="tooltip"
@@ -425,18 +473,49 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
 
   const selIdx = selectedDate ? idxOf.get(selectedDate) : undefined;
   const recIdx = recommendedDate ? idxOf.get(recommendedDate) : undefined;
+  // 날짜 포커스: 열린 툴팁 날짜, 없으면 선택일
+  const focusIdx = tip ? tip.i : selIdx;
+  const focusRow = focusIdx != null ? rows[focusIdx] : undefined;
+  const focusPrice = focusRow ? kg(focusRow.future ? focusRow.median : focusRow.actual) : null;
+  const focusIn = focusIdx != null && inPlot(focusIdx);
   let lastLabelX = -Infinity;
+
+  // 보이는 날짜 배지: 실제 플롯 안에 들어온 첫/마지막 날짜
+  const firstVis = clamp(Math.ceil(win.start - 1e-6), 0, total - 1);
+  const lastVis = clamp(Math.floor(win.start + win.span - 1 + 1e-6), 0, total - 1);
+
+  // 최고·최저 라벨 (원/kg 명시). 극값 날짜가 뷰 밖이면 숨긴다
+  const extremaLabels: Array<{ i: number; text: string; color: string; below: boolean; key: string }> = [];
+  if (extrema) {
+    if (extrema.same) {
+      if (maxI != null && inPlot(maxI)) extremaLabels.push({ i: maxI, text: `최고·최저 동일 ${formatKgPrice(kg(extrema.max.value))}원/kg`, color: "#495057", below: false, key: "same" });
+    } else {
+      if (maxI != null && inPlot(maxI)) extremaLabels.push({ i: maxI, text: `최고 ${formatKgPrice(kg(extrema.max.value))}원/kg`, color: UP, below: false, key: "max" });
+      if (minI != null && inPlot(minI)) extremaLabels.push({ i: minI, text: `최저 ${formatKgPrice(kg(extrema.min.value))}원/kg`, color: DOWN, below: true, key: "min" });
+    }
+  }
+  const extremaDesc = extrema
+    ? extrema.same
+      ? `예측 기간 최고·최저 예상가 동일 ${formatKgPrice(kg(extrema.max.value))}원/kg`
+      : `예측 기간 최고 예상가 ${formatKgPrice(kg(extrema.max.value))}원/kg (${extrema.max.dates.map(md).join(", ")}${extrema.max.dates.length > 1 ? " 동률" : ""}), 최저 예상가 ${formatKgPrice(kg(extrema.min.value))}원/kg (${extrema.min.dates.map(md).join(", ")}${extrema.min.dates.length > 1 ? " 동률" : ""})`
+    : "";
+
+  const hasClosed = rows.some((r) => r.status === "closed");
 
   return (
     <div>
-      <div className="flex min-h-8 items-center justify-between">
+      <div className="flex min-h-11 items-center justify-between gap-2">
         <span className="rounded-full bg-[#F0F9F0] px-2 py-0.5 text-meta font-bold text-[#1F5C1F]">
-          {rows[visLo] && rows[visHi] ? `${md(rows[visLo]!.date)} ~ ${md(rows[visHi]!.date)}` : ""}
+          {rows[firstVis] && rows[lastVis] ? `${md(rows[firstVis]!.date)} ~ ${md(rows[lastVis]!.date)}` : ""}
         </span>
         {!isDefault ? (
-          <button type="button" onClick={resetView} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#DEE2E6] bg-white px-2.5 text-meta font-bold text-[#495057]">
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-            전체 보기
+          <button
+            type="button"
+            onClick={resetView}
+            aria-label="선택한 예측 기간 전체 보기"
+            className="-mr-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-meta font-bold text-[#1F7A50] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-[#2E9E6B]"
+          >
+            전체 기간
           </button>
         ) : null}
       </div>
@@ -452,8 +531,14 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
         onKeyDown={onKeyDown}
         tabIndex={0}
         role="application"
-        aria-label="가격 예측 차트. 좌우 화살표로 날짜 이동, Enter로 선택, 더하기·빼기로 확대·축소"
+        aria-label="가격 예측 차트. 좌우 화살표로 날짜 이동, Enter로 선택, 더하기·빼기로 확대·축소, Esc로 툴팁 닫기"
+        aria-describedby={extremaDesc ? "pc-extrema-desc" : undefined}
       >
+        {extremaDesc ? (
+          <span id="pc-extrema-desc" className="sr-only">
+            {extremaDesc}
+          </span>
+        ) : null}
         <svg width={width} height={H} className="block" aria-hidden>
           <defs>
             <clipPath id="pc-clip">
@@ -463,26 +548,42 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
           {yTicks.map((v, k) => (
             <g key={k}>
               <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(v)} y2={yOf(v)} stroke="#F1F3F5" />
-              <text x={PAD.left - 6} y={yOf(v) + 4} textAnchor="end" fontSize={10} fill="#ADB5BD">
+              <text x={PAD.left - 6} y={yOf(v) + 4} textAnchor="end" fontSize={10} fill="#868E96">
                 {formatKgPrice(v)}
               </text>
             </g>
           ))}
-          <text x={4} y={12} fontSize={10} fill="#868E96">원/kg</text>
+          <text x={4} y={12} fontSize={10} fill="#6C757D">원/kg</text>
+
+          {/* 거래량 영역 제목·축 (가격 Y축과 분리) */}
+          <text x={4} y={VOL_TOP - 5} fontSize={10} fontWeight={700} fill="#495057">거래량 (kg)</text>
+          <text x={PAD.left - 6} y={VOL_TOP + 8} textAnchor="end" fontSize={9} fill="#868E96">
+            {volMax > 1 ? formatCompactKg(volMax) : ""}
+          </text>
+          <line x1={PAD.left} x2={PAD.left + plotW} y1={VOL_TOP + VOL_H} y2={VOL_TOP + VOL_H} stroke="#E9ECEF" />
 
           <g clipPath="url(#pc-clip)">
+            {/* 휴장: 아주 옅은 날짜 칸 + 칸이 넓을 때만 작은 "휴장" */}
             {visible.map(({ r, i }) =>
               r.status === "closed" ? (
-                <rect key={`c-${i}`} x={xOf(i) - plotW / denom / 2} y={PAD.top} width={plotW / denom} height={plotH} fill={CLOSED_FILL} />
+                <g key={`c-${i}`}>
+                  <rect x={xOf(i) - cellW / 2} y={PAD.top} width={cellW} height={VOL_TOP + VOL_H - PAD.top} fill={CLOSED_FILL} />
+                  {cellW >= 24 ? (
+                    <text x={xOf(i)} y={PAD.top + 11} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#6C757D">
+                      휴장
+                    </text>
+                  ) : null}
+                </g>
               ) : null,
             )}
             {visible.map(({ r, i }) =>
               !r.future && r.volumeKg != null ? (
-                <rect key={`v-${i}`} x={xOf(i) - barW / 2} y={PAD.top + plotH - volH(r.volumeKg)} width={barW} height={volH(r.volumeKg)} rx={1.5} fill={VOL_FILL} />
+                <rect key={`v-${i}`} x={xOf(i) - barW / 2} y={VOL_TOP + VOL_H - volH(r.volumeKg)} width={barW} height={volH(r.volumeKg)} rx={1.5} fill={VOL_FILL} />
               ) : null,
             )}
-            {selIdx != null ? <line x1={xOf(selIdx)} x2={xOf(selIdx)} y1={PAD.top} y2={PAD.top + plotH} stroke="#2E9E6B" strokeOpacity={0.35} strokeWidth={6} /> : null}
-            {showBoundary ? <line x1={boundaryX!} x2={boundaryX!} y1={PAD.top - 6} y2={PAD.top + plotH} stroke="#94A3B8" strokeDasharray="3 3" /> : null}
+            {showBoundary ? <line x1={boundaryX!} x2={boundaryX!} y1={PAD.top - 6} y2={VOL_TOP + VOL_H} stroke="#94A3B8" strokeDasharray="3 3" /> : null}
+            {/* 날짜 보조선: 가격·거래량 영역 모두 정렬 */}
+            {focusIn ? <line x1={xOf(focusIdx!)} x2={xOf(focusIdx!)} y1={PAD.top} y2={VOL_TOP + VOL_H} stroke={FOCUS} strokeOpacity={0.45} strokeWidth={1} /> : null}
 
             {bandSegs.map((seg, k) =>
               seg.length === 1 ? (
@@ -535,49 +636,63 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
                 <rect x={xOf(recIdx) - 5} y={yOf(kg(rows[recIdx]!.median)!) - 5} width={10} height={10} transform={`rotate(45 ${xOf(recIdx)} ${yOf(kg(rows[recIdx]!.median)!)})`} fill={REC} stroke="#fff" strokeWidth={1.5} />
               </g>
             ) : null}
+            {/* 선택점: 실제가/median의 정확한 좌표에만 (휴장·미제공은 보조선만) */}
+            {focusIn && focusPrice != null ? (
+              <circle cx={xOf(focusIdx!)} cy={yOf(focusPrice)} r={focusIdx === recIdx ? 8 : 5} fill={focusIdx === recIdx ? "none" : "#fff"} stroke={FOCUS} strokeWidth={2} />
+            ) : null}
           </g>
 
           {showBoundary ? (
             <g fontSize={10} fontWeight={700}>
               {lastActualIdx >= 0 && inPlot(lastActualIdx) ? (
-                <text x={boundaryX! - 4} y={PAD.top - 12} textAnchor="end" fill="#868E96">
+                <text x={boundaryX! - 4} y={PAD.top - 12} textAnchor="end" fill="#6C757D">
                   마지막 실제 {md(rows[lastActualIdx]!.date)}
                 </text>
               ) : null}
-              <text x={boundaryX! + 4} y={PAD.top - 12} textAnchor="start" fill={PRED}>
+              <text x={boundaryX! + 4} y={PAD.top - 12} textAnchor="start" fill="#1F7A50">
                 예측 시작 {md(rows[firstPredIdx]!.date)}
               </text>
             </g>
           ) : null}
 
-          {minF && maxF && minF.i !== maxF.i && inPlot(minF.i) ? (
-            <Callout x={xOf(minF.i)} y={yOf(kg(minF.r.median)!) + 16} text={formatKgPrice(kg(minF.r.median))} color={DOWN} minX={PAD.left} maxX={PAD.left + plotW} />
-          ) : null}
-          {maxF && inPlot(maxF.i) ? (
-            <Callout x={xOf(maxF.i)} y={yOf(kg(maxF.r.median)!) - 16} text={formatKgPrice(kg(maxF.r.median))} color={UP} minX={PAD.left} maxX={PAD.left + plotW} />
-          ) : null}
+          {extremaLabels.map((l) => {
+            const px = xOf(l.i);
+            const py = yOf(kg(l.below ? extrema!.min.value : extrema!.max.value)!);
+            // 아래/위 공간이 부족하면 반대쪽에 둔다 (데이터 좌표는 옮기지 않음)
+            let ly = l.below ? py + 20 : py - 20;
+            if (!l.below && ly < PAD.top + 6) ly = py + 20;
+            if (l.below && ly > PAD.top + plotH - 4) ly = py - 20;
+            return <Callout key={l.key} x={px} y={ly} pointY={py} text={l.text} color={l.color} minX={PAD.left} maxX={PAD.left + plotW} />;
+          })}
 
-          {xTicks.map((i) => (
-            <text key={`x-${i}`} x={clamp(xOf(i), PAD.left + 10, PAD.left + plotW - 10)} y={H - 8} textAnchor="middle" fontSize={10.5} fill="#ADB5BD">
-              {md(rows[i]!.date)}
-            </text>
-          ))}
+          {xTicks.map((i) =>
+            focusIn && Math.abs(xOf(i) - clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18)) < 42 ? null : (
+              <text key={`x-${i}`} x={clamp(xOf(i), PAD.left + 10, PAD.left + plotW - 10)} y={AXIS_Y} textAnchor="middle" fontSize={10.5} fill="#868E96">
+                {md(rows[i]!.date)}
+              </text>
+            ),
+          )}
+          {/* 좁은 축척에서 휴장일은 날짜축 아래 작은 점으로 */}
+          {cellW < 24
+            ? visible.map(({ r, i }) => (r.status === "closed" && inPlot(i) ? <circle key={`cd-${i}`} cx={xOf(i)} cy={VOL_TOP + VOL_H + 4} r={1.6} fill="#ADB5BD" /> : null))
+            : null}
+          {focusIn ? (
+            <g>
+              <rect x={clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18) - 18} y={AXIS_Y - 11} width={36} height={15} rx={7.5} fill={FOCUS} />
+              <text x={clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18)} y={AXIS_Y} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#fff">
+                {md(rows[focusIdx!]!.date)}
+              </text>
+            </g>
+          ) : null}
         </svg>
-        {tip ? (
-          <span
-            className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-white bg-[#111827]"
-            style={{ left: xOf(tip.i), top: PAD.top + plotH + 2 }}
-          />
-        ) : null}
         {tipNode}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
         <Legend kind="solid" color={ACTUAL} label="실제 시세" />
         <Legend kind="dash" color={PRED} label="예상 시세" />
-        <Legend kind="bar" color={BAND_FILL} label="예측 범위" />
-        <Legend kind="bar" color={VOL_FILL} label="거래량(과거)" />
-        <Legend kind="bar" color={CLOSED_FILL} label="휴장" />
+        <Legend kind="bar" color={BAND_FILL} label="50% 예측 범위" />
+        {hasClosed ? <Legend kind="bar" color="rgba(173,181,189,0.35)" label="휴장" /> : null}
         {turning.length ? <Legend kind="dot" color={TURN} label="전환점" /> : null}
         {recommendedDate ? <Legend kind="diamond" color={REC} label="추천일" /> : null}
       </div>
@@ -586,10 +701,16 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   );
 }
 
-function TipRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+/** 거래량 축 라벨 (kg): 1만 이상은 "17만" */
+function formatCompactKg(v: number): string {
+  if (v >= 10000) return `${Math.round(v / 1000) / 10}만`;
+  return v.toLocaleString("ko-KR");
+}
+
+function TipRow({ label, value, strong = false, color }: { label: string; value: string; strong?: boolean; color?: string }) {
   return (
-    <div className={"mt-0.5 flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums" + (strong ? " font-bold" : "")}>
-      <span className="text-white/85">{label}</span>
+    <div className={"mt-0.5 flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums" + (strong ? " font-bold" : "")} style={color ? { color } : undefined}>
+      <span>{label}</span>
       <span>{value}</span>
     </div>
   );
@@ -612,11 +733,14 @@ function Legend({ kind, color, label }: { kind: "solid" | "dash" | "bar" | "dot"
   );
 }
 
-function Callout({ x, y, text, color, minX, maxX }: { x: number; y: number; text: string; color: string; minX: number; maxX: number }) {
-  const w = text.length * 6.4 + 12;
+function Callout({ x, y, pointY, text, color, minX, maxX }: { x: number; y: number; pointY: number; text: string; color: string; minX: number; maxX: number }) {
+  // 한글은 넓게, 숫자·기호는 좁게 폭을 잡는다
+  const w = [...text].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 10.5 : 6), 0) + 12;
   const cx = clamp(x, minX + w / 2, maxX - w / 2);
   return (
     <g style={{ pointerEvents: "none" }}>
+      {/* 라벨이 실제 지점에서 밀려나면 지점까지 보조 연결선 */}
+      <line x1={x} y1={pointY} x2={clamp(x, cx - w / 2 + 4, cx + w / 2 - 4)} y2={y + (y < pointY ? 8.5 : -8.5)} stroke={color} strokeWidth={1} strokeOpacity={0.6} />
       <rect x={cx - w / 2} y={y - 8.5} width={w} height={17} rx={5} fill="#fff" stroke={color} strokeWidth={1} />
       <text x={cx} y={y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill={color}>
         {text}

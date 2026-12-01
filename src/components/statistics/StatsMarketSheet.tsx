@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { BottomSheet, SheetApplyButton, SheetOptionRow } from "@/components/common/BottomSheet";
 import { MARKET_OPTIONS } from "@/lib/mock/statistics-mock";
-import { Check, AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { AlertTriangle } from "lucide-react";
 
 
 export function StatsMarketSheet({
@@ -29,49 +28,30 @@ export function StatsMarketSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[80vh] rounded-t-2xl p-0">
-        <div className="flex items-center justify-between px-4 pt-4 pb-2">
-          <h3 className="text-subtitle font-black">시장 선택</h3>
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="시장 선택"
+      footer={
+        <SheetApplyButton
+          onClick={() => {
+            onConfirm(draft);
+            onOpenChange(false);
+          }}
+        />
+      }
+    >
+      {warn && (
+        <div role="alert" className="mx-5 mb-2 mt-1 flex items-center gap-2 rounded-[10px] bg-[#FFF4E6] px-3 py-2 text-[14px] leading-5 text-[#9A4A00]">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+          <span>전국과 개별 시장은 함께 선택할 수 없어요</span>
         </div>
-
-        {warn && (
-          <div className="mx-4 mb-2 flex items-center gap-2 rounded-[10px] bg-[#FFF4E6] px-3 py-2 text-caption text-[#B76E00]">
-            <AlertTriangle className="h-4 w-4" />
-            <span>전국과 개별 시장은 함께 선택할 수 없어요</span>
-          </div>
-        )}
-        <ul className="px-2 pb-3">
-          {MARKET_OPTIONS.map((m) => {
-            const on = draft.includes(m.id);
-            return (
-              <li key={m.id}>
-                <button
-                  type="button"
-                  onClick={() => toggle(m.id)}
-                  className="flex w-full items-center justify-between px-3 py-3 text-left active:bg-[#F8F9FA]"
-                >
-                  <span className="text-body font-semibold text-foreground">{m.label}</span>
-                  <span className={cn(
-                    "grid h-5 w-5 place-items-center rounded-[6px] border",
-                    on ? "border-[#3A8A3A] bg-[#3A8A3A] text-white" : "border-[#CED4DA] bg-white",
-                  )}>
-                    {on && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="border-t border-[#E9ECEF] p-4">
-          <button
-            onClick={() => { onConfirm(draft); onOpenChange(false); }}
-            className="w-full rounded-[12px] bg-[#3A8A3A] py-3 text-body font-black text-white active:bg-[#2F6F2F]"
-          >
-            적용
-          </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+      )}
+      <div className="mt-1 divide-y divide-[#F1F3F5]" role="group" aria-label="시장">
+        {MARKET_OPTIONS.map((m) => (
+          <SheetOptionRow key={m.id} multi selected={draft.includes(m.id)} title={m.label} onClick={() => toggle(m.id)} />
+        ))}
+      </div>
+    </BottomSheet>
   );
 }

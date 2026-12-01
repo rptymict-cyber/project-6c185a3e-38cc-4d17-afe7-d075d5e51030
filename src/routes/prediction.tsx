@@ -21,6 +21,7 @@ import { resolveCropId, resolveMarketId } from "@/features/prediction/data/migra
 import { formatKgPrice, predictionEndDate } from "@/features/prediction/data/calc";
 import { addDays, korMonthDay } from "@/features/prediction/data/dates";
 import { HORIZONS, type Horizon } from "@/features/prediction/data/contract";
+import { clearReturnSnapshot, markMarketEntryFromPrediction, readReturnSnapshot, saveReturnSnapshot } from "@/features/prediction/returnState";
 
 interface PredictionSearch {
   crop?: string;
@@ -91,6 +92,17 @@ function PredictionPage() {
     navigate({ to: "/prediction", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen.dataStatus, search.crop, search.cropId, search.market, search.days, search.view]);
+
+  // 시세 화면에서 돌아왔을 때: 저장하지 않던 차트 선택 날짜·스크롤 위치를 되살린다 (같은 예측 묶음일 때만)
+  useEffect(() => {
+    if (screen.dataStatus !== "ready" || !screen.prediction) return;
+    const snap = readReturnSnapshot();
+    if (!snap) return;
+    clearReturnSnapshot();
+    if (snap.predictionId === screen.prediction.prediction_id && snap.selectedDate) store.setSelectedDate(snap.selectedDate);
+    if (snap.scrollY > 0) requestAnimationFrame(() => window.scrollTo({ top: snap.scrollY }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen.dataStatus, screen.prediction?.prediction_id]);
 
   const isFarmer = store.viewpoint === "farmer";
   const { comboState, prediction, crop, market, unitKg } = screen;
@@ -198,10 +210,13 @@ function PredictionPage() {
                   hasContent={!!(screen.recommendation?.recommendation_content || screen.recommendation?.recommendation_summary?.trim())}
                   onOpenRationale={() => openSheet("/prediction/sheet/recommendation")}
                   onOpenMarket={() => {
-                    // 일반 시세 메뉴로 이동 (그 메뉴의 별도 품종/등급은 복사하지 않음)
+                    // 복귀용: AI 조건은 이미 저장됨. 차트 선택일·스크롤만 따로 보존하고 시세 화면 진입 기록을 남긴다
+                    saveReturnSnapshot({ selectedDate: screen.selectedDate, scrollY: window.scrollY, predictionId: prediction.prediction_id });
+                    markMarketEntryFromPrediction();
+                    // 일반 시세 메뉴로 이동 (확인된 품목명 매핑만, 시장 UUID·등급·품종은 넘기지 않음)
                     const legacy = crop ? LEGACY_ROUTE_CROP[crop.crop_name] : undefined;
                     if (legacy) applyMarketSelection(legacy);
-                    navigate({ to: "/market" });
+                    navigate({ to: "/market", search: { from: "prediction" } });
                   }}
                 />
               </div>
@@ -293,7 +308,7 @@ function PredictionPage() {
         ) : null}
 
         <p className="mt-5 px-2 text-center text-meta leading-snug text-[#868E96]">
-          표시 금액은 물류비·수수료·보관비가 반영되지 않은 예상 시세 기준이며 실제 시세와 다를 수 있어요. 최종 판단은 사용자에게 있어요.
+          예상 시세는 실제 시세와 다를 수 있어요. 최종 판단은 사용자에게 있어요.
         </p>
       </div>
       <Outlet />

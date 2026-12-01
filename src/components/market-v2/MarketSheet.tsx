@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { MapPin, Check, Search, X } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
 import { MARKETS, nearestMarket, DEFAULT_MARKET } from "@/lib/mock/markets";
 import { useMarketFilter } from "@/store/market";
 import { useLocation } from "@/store/location";
-import { cn } from "@/lib/utils";
 
 export function MarketSheet({
   open,
@@ -71,13 +70,19 @@ export function MarketSheet({
     : options;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto rounded-t-2xl p-0">
-        <div className="flex items-center justify-center px-4 pt-4 pb-2">
-          <h3 className="text-subtitle font-black">도매시장 선택</h3>
-        </div>
-
-        <div className="px-4 pt-1 pb-2">
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="도매시장 선택"
+      description={
+        isFallback ? (
+          <>
+            위치 권한이 없어 기본 시장 <b className="font-semibold">{DEFAULT_MARKET.name}</b> 기준으로 안내돼요.
+          </>
+        ) : undefined
+      }
+    >
+        <div className="px-5 pb-2 pt-2">
           <button
             onClick={findNearest}
             disabled={pending}
@@ -86,46 +91,20 @@ export function MarketSheet({
             <MapPin className="h-4 w-4" />
             가장 가까운 도매시장 찾기
           </button>
-          {isFallback ? (
-            <p className="mt-2 text-center text-meta text-[#6C757D]">
-              위치 권한이 없어 기본 시장{" "}
-              <b className="font-semibold text-[#495057]">{DEFAULT_MARKET.name}</b> 기준으로 안내돼요.
-            </p>
-          ) : null}
         </div>
 
 
         <SheetSearch value={q} onChange={setQ} placeholder="도매시장명 또는 지역 검색" />
 
         {filtered.length === 0 ? (
-          <p className="px-4 py-6 text-center text-caption text-[#868E96]">검색 결과가 없어요.</p>
+          <p className="px-5 py-6 text-center text-caption text-[#6C757D]">검색 결과가 없어요.</p>
         ) : null}
-        <ul className="px-2 pb-3">
-          {filtered.map((m) => {
-            const on = m.id === marketId;
-            return (
-              <li key={m.id}>
-                <button
-                  type="button"
-                  onClick={() => pick(m.id, m.label)}
-                  className="flex w-full items-center justify-between px-3 py-3 text-left active:bg-[#F8F9FA]"
-                >
-                  <span className="text-body font-semibold text-foreground">{m.label}</span>
-                  <span
-                    className={cn(
-                      "grid h-5 w-5 place-items-center rounded-[6px] border",
-                      on ? "border-[#3A8A3A] bg-[#3A8A3A] text-white" : "border-[#CED4DA] bg-white",
-                    )}
-                  >
-                    {on && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </SheetContent>
-    </Sheet>
+        <div className="divide-y divide-[#F1F3F5]" role="listbox" aria-label="도매시장">
+          {filtered.map((m) => (
+            <SheetOptionRow key={m.id} selected={m.id === marketId} title={m.label} onClick={() => pick(m.id, m.label)} />
+          ))}
+        </div>
+    </BottomSheet>
   );
 }
 
@@ -139,7 +118,7 @@ export function SheetSearch({
   placeholder: string;
 }) {
   return (
-    <div className="px-4 pb-2 pt-1">
+    <div className="px-5 pb-2 pt-1">
       <div className="flex h-12 items-center gap-2 rounded-[12px] bg-[#F1F3F5] px-3">
         <Search className="h-4 w-4 shrink-0 text-[#868E96]" />
         <input
@@ -155,7 +134,7 @@ export function SheetSearch({
             type="button"
             aria-label="검색어 지우기"
             onClick={() => onChange("")}
-            className="grid h-8 w-8 place-items-center rounded-full text-[#868E96]"
+            className="-mr-2 grid h-11 w-11 place-items-center rounded-full text-[#868E96]"
           >
             <X className="h-4 w-4" />
           </button>

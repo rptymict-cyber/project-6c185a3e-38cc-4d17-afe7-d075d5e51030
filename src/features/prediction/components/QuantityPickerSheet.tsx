@@ -40,7 +40,7 @@ export function QuantityPickerSheet({
         </SheetPrimaryButton>
       }
     >
-      <div className="px-4 py-4">
+      <div className="px-5 pb-4 pt-2">
         {notice ? <p className="mb-3 rounded-lg bg-[#FFF4E6] px-3 py-2 text-meta font-semibold text-[#B35C00]">{notice}</p> : null}
         <label htmlFor={id} className="mb-1.5 block text-meta font-semibold text-[#495057]">
           {heading} (kg)

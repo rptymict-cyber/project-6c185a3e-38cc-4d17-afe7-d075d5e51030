@@ -81,6 +81,10 @@ TanStack Router Route로 만든다.
   부모 Route에서 `<Outlet />`을 렌더하거나, 시트 Route 컴포넌트가 부모
   화면을 함께 렌더하도록 구성한다.
 
+## 바텀시트 공통 규칙 (영구, 사용자 명시 요청 시에만 변경)
+
+모든 바텀시트는 `src/components/common/BottomSheet.tsx`를 쓴다(vaul Drawer는 같은 클래스 상수·`focusSheetTitle`) — 시트별 규격 차이 방지. 추가·변경 시 검사: 첫 포커스는 제목(× 자동 강조·입력 자동포커스 금지, Tab focus-visible 유지) · 제목 패널 중앙 18px/700 최대 2줄 · × 우측 44×44 "닫기" · 안내는 제목 아래 좌측 14px/20px · 선택형은 하단 "적용" 하나(draft→적용 시 저장, 닫기=취소) · 읽기 전용은 "닫기"만 · 즉시 반영형은 외형만 · 최대 430px/90dvh/모서리 20px.
+
 ## 개발자 DS 댓글 대응
 
 사용자가 Confluence DS 사양서에 달린 개발자 댓글(앱-사양서 불일치 지적)을

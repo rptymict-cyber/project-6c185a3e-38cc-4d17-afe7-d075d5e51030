@@ -1,4 +1,4 @@
-import { PredictionSheetFrame, SheetPrimaryButton } from "./PredictionSheetFrame";
+import { PredictionSheetFrame, SheetCloseButton } from "./PredictionSheetFrame";
 import type { DayState } from "../data/calc";
 import { formatKgPrice, formatWon, pricePerKg, totalAmount } from "../data/calc";
 import { mdDow } from "../data/dates";
@@ -37,9 +37,9 @@ export function PredictionRangeDetailSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="예측 범위"
-      footer={<SheetPrimaryButton onClick={() => onOpenChange(false)}>확인</SheetPrimaryButton>}
+      footer={<SheetCloseButton onClick={() => onOpenChange(false)} />}
     >
-      <div className="px-4 pb-4 pt-3.5">
+      <div className="px-5 pb-4 pt-2">
         {date ? (
           <span className="inline-flex items-center rounded-full border border-[#CFE7CF] bg-[#EAF7F0] px-3 py-1.5 text-meta font-bold text-[#1F5C1F]">
             {mdDow(date)} 기준

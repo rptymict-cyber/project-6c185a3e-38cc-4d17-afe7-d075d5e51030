@@ -11,7 +11,7 @@ import { MarketPickerSheet } from "./components/MarketPickerSheet";
 import { QuantityPickerSheet } from "./components/QuantityPickerSheet";
 import { CompareMarketsSheet } from "./components/CompareMarketsSheet";
 import { PredictionRangeDetailSheet } from "./components/PredictionRangeDetailSheet";
-import { PredictionSheetFrame, SheetPrimaryButton } from "./components/PredictionSheetFrame";
+import { PredictionSheetFrame, SheetCloseButton } from "./components/PredictionSheetFrame";
 import { MarkdownView, SourceUnitNotice } from "./components/shared";
 import { dayState } from "./data/calc";
 import { kstFull, korMonthDay } from "./data/dates";
@@ -99,12 +99,14 @@ export function CompareMarketsSheetRoute() {
   const { open, onOpenChange, close } = useOpenClose();
   const screen = usePredictionScreen();
   const setCompareMarketIds = usePredictionView((s) => s.setCompareMarketIds);
+  const saved = usePredictionView((s) => s.compareMarketIds);
   return (
     <CompareMarketsSheet
       open={open}
       onOpenChange={onOpenChange}
       options={screen.marketOptions}
-      value={screen.compare?.markets.map((m) => m.market.market_id) ?? []}
+      saved={saved}
+      currentMarketId={screen.market?.market_id ?? null}
       onChange={(ids) => {
         setCompareMarketIds(ids);
         close();
@@ -126,6 +128,8 @@ export function CompareDatesSheetRoute() {
       onOpenChange={onOpenChange}
       selected={dates[1] ?? dates[0] ?? screen.today}
       title="비교 날짜 선택"
+      description="서로 다른 날짜 2개를 선택해주세요"
+      confirmLabel="적용"
       showToday={false}
       allowFuture
       todayIso={screen.today}
@@ -146,12 +150,12 @@ export function RecommendationSheetRoute() {
   const screen = usePredictionScreen();
   const rec = screen.recommendation;
   const content = rec?.recommendation_content;
-  const title = usePredictionView((s) => (s.viewpoint === "farmer" ? "AI 출하 추천 내용" : "AI 매입 추천 내용"));
+  const title = usePredictionView((s) => (s.viewpoint === "farmer" ? "AI 출하 추천 근거" : "AI 매입 추천 근거"));
   const summary = rec?.recommendation_summary?.trim() ?? "";
   const edited = rec?.updated_at && rec.updated_at !== rec.created_at ? kstFull(rec.updated_at) : null;
   return (
-    <PredictionSheetFrame open={open} onOpenChange={onOpenChange} title={title} footer={<SheetPrimaryButton onClick={close}>확인</SheetPrimaryButton>}>
-      <div className="px-4 pb-4 pt-3">
+    <PredictionSheetFrame open={open} onOpenChange={onOpenChange} title={title} footer={<SheetCloseButton onClick={close} />}>
+      <div className="px-5 pb-4 pt-2">
         {rec ? (
           <p className="text-meta text-[#868E96]">
             {rec.recommended_date ? `추천일 ${korMonthDay(rec.recommended_date)}` : "추천일 없음"}

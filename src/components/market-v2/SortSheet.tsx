@@ -1,9 +1,8 @@
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Check } from "lucide-react";
+import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
 import type { MarketSortKey } from "@/store/market";
 import { SORT_LABEL } from "@/store/market";
-import { cn } from "@/lib/utils";
 
+/** 정렬 — 행을 누르면 즉시 반영하고 닫는다 (기존 동작 유지, 외형만 공통 시트) */
 export function SortSheet({
   open,
   onOpenChange,
@@ -17,34 +16,20 @@ export function SortSheet({
 }) {
   const opts: MarketSortKey[] = ["volume", "change", "name"];
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl">
-        <SheetHeader>
-          <SheetTitle className="text-left text-body-lg">정렬</SheetTitle>
-        </SheetHeader>
-        <ul className="mt-2 divide-y divide-[#F1F3F5]">
-          {opts.map((k) => {
-            const active = k === value;
-            return (
-              <li key={k}>
-                <button
-                  onClick={() => {
-                    onChange(k);
-                    onOpenChange(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center justify-between py-3.5 text-body",
-                    active ? "font-semibold text-[#3A8A3A]" : "text-foreground",
-                  )}
-                >
-                  {SORT_LABEL[k]}
-                  {active && <Check className="h-4 w-4" />}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onOpenChange={onOpenChange} title="정렬">
+      <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="정렬">
+        {opts.map((k) => (
+          <SheetOptionRow
+            key={k}
+            selected={k === value}
+            title={SORT_LABEL[k]}
+            onClick={() => {
+              onChange(k);
+              onOpenChange(false);
+            }}
+          />
+        ))}
+      </div>
+    </BottomSheet>
   );
 }

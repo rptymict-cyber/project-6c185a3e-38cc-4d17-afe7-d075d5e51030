@@ -268,6 +268,24 @@ export function summarizeMedians(daily: DailyPrediction[]): MedianSummary | null
   };
 }
 
+/**
+ * 차트 최고·최저 라벨용 극값: 선택한 예측 묶음 전체(축의 미래 구간)의 유효 median에서만 계산한다.
+ * 휴장·null 제외, 동률 날짜는 날짜순으로 모두 보존(라벨은 첫 날짜), 전부 같으면 same=true.
+ * 현재 보이는 범위로 다시 뽑지 않는다.
+ */
+export function axisExtrema(rows: AxisRow[]): { max: { value: number; dates: string[] }; min: { value: number; dates: string[] }; same: boolean } | null {
+  const vals = rows.filter((r) => r.future && r.status === "forecast" && r.median != null).sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!vals.length) return null;
+  const nums = vals.map((r) => r.median!);
+  const maxV = Math.max(...nums);
+  const minV = Math.min(...nums);
+  return {
+    max: { value: maxV, dates: vals.filter((r) => r.median === maxV).map((r) => r.date) },
+    min: { value: minV, dates: vals.filter((r) => r.median === minV).map((r) => r.date) },
+    same: maxV === minV,
+  };
+}
+
 /* ───────────── 전환점 ───────────── */
 
 export const TURNING_LABEL: Record<TurningType, string> = { REBOUND: "반등", ADJUSTMENT: "조정" };

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
 import { ko } from "date-fns/locale";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { BottomSheet, SheetApplyButton } from "@/components/common/BottomSheet";
 import { Calendar } from "@/components/ui/calendar";
 
 /**
@@ -43,6 +42,10 @@ export interface DatePickerSheetProps {
   todayIso?: string;
   /** pair 모드에서 선택 불가 날짜를 눌렀을 때 보여줄 사유 */
   disabledReason?: (iso: string) => string | null;
+  /** 제목 아래 본문 시작에 놓을 보조 안내. 미지정 시 표시하지 않음 */
+  description?: string;
+  /** 하단 확정 버튼 라벨. 기본 "적용" (앱 공통 선택 시트 규칙) */
+  confirmLabel?: string;
 }
 
 const WEEK_KO = ["일", "월", "화", "수", "목", "금", "토"];
@@ -85,6 +88,8 @@ export function DatePickerSheet({
   pair,
   todayIso,
   disabledReason,
+  description,
+  confirmLabel,
 }: DatePickerSheetProps) {
   const has = hasDataFor ?? (() => true);
   const [draft, setDraft] = useState<string>(selected);
@@ -181,23 +186,26 @@ export function DatePickerSheet({
   const pLo = pBase && pCmp ? (pBase < pCmp ? pBase : pCmp) : "";
   const pHi = pBase && pCmp ? (pBase < pCmp ? pCmp : pBase) : "";
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="flex max-h-[92dvh] flex-col rounded-t-2xl p-0 [&>button:first-of-type]:hidden">
-        {/* Header */}
-        <div className="relative flex shrink-0 items-center justify-center px-5 pt-5">
-          <SheetTitle className="text-center text-subtitle font-bold text-foreground">{title}</SheetTitle>
-          <button
-            style={{ position: "absolute", right: 12 }}
-            aria-label="닫기"
-            onClick={() => onOpenChange(false)}
-            className="grid h-11 w-11 place-items-center rounded-full hover:bg-secondary"
-          >
-            <X className="h-5 w-5 text-[#495057]" />
-          </button>
-        </div>
+  const showFooter = !(confirmOnSelect && !pair);
+  const footer = showFooter ? (
+    <SheetApplyButton
+      disabled={!!pair && !canConfirm}
+      onClick={() => {
+        if (pair) {
+          if (!canConfirm) return;
+          pair.onConfirm(pLo, pHi);
+          onOpenChange(false);
+          return;
+        }
+        if (draft) commit(draft, humanLabel(draft));
+      }}
+    >
+      {confirmLabel ?? "적용"}
+    </SheetApplyButton>
+  ) : undefined;
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+  return (
+    <BottomSheet open={open} onOpenChange={onOpenChange} title={title} description={description} footer={footer}>
         {pair ? (
           <>
             <div className="mx-5 mt-2 flex items-stretch gap-1.5">
@@ -331,37 +339,7 @@ export function DatePickerSheet({
             className="w-full p-2 pointer-events-auto [--cell-size:clamp(2.75rem,12.5vw,3.25rem)]"
           />
         </div>
-
-        </div>
-
-        {/* Confirm button */}
-        {confirmOnSelect && !pair ? <div className="pb-6" /> : (
-        <div className="shrink-0 border-t border-[#F1F3F5] px-5 pb-[calc(16px+env(safe-area-inset-bottom))] pt-2">
-          {pair ? (
-            <p className="mb-2 text-center text-meta text-[#868E96]">
-              서로 다른 날짜 2개를 골라주세요
-            </p>
-          ) : null}
-          <button
-            type="button"
-            disabled={!!pair && !canConfirm}
-            onClick={() => {
-              if (pair) {
-                if (!canConfirm) return;
-                pair.onConfirm(pLo, pHi);
-                onOpenChange(false);
-                return;
-              }
-              if (draft) commit(draft, humanLabel(draft));
-            }}
-            className="flex h-14 w-full items-center justify-center rounded-[12px] bg-primary text-body font-bold text-primary-foreground active:opacity-90 disabled:bg-[#CFD6DB]"
-          >
-            {pair ? "확인" : "완료"}
-          </button>
-        </div>
-        )}
-      </SheetContent>
-    </Sheet>
+    </BottomSheet>
   );
 }
 

@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   getMarketRankings,
   RANKING_SORT_LABEL,
   type RankingSort,
 } from "@/lib/mock/market-analysis";
 import { useMarketFilter } from "@/store/market";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
 import { cn } from "@/lib/utils";
 
 const SORTS: RankingSort[] = ["price-desc", "price-asc", "volume-desc", "change-desc"];
@@ -85,35 +85,21 @@ export function ProMarketRankingTable() {
         </table>
       </div>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl p-0">
-          <SheetHeader className="px-5 pt-5">
-            <SheetTitle className="text-subtitle font-bold">정렬</SheetTitle>
-          </SheetHeader>
-          <ul className="px-2 pb-6 pt-2">
-            {SORTS.map((s) => {
-              const active = s === sort;
-              return (
-                <li key={s}>
-                  <button
-                    onClick={() => {
-                      setSort(s);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-[10px] px-3 py-3 text-left text-body",
-                      active ? "bg-[#F0F9F0] font-bold text-[#1F5C1F]" : "text-foreground",
-                    )}
-                  >
-                    {RANKING_SORT_LABEL[s]}
-                    {active && <Check className="h-4 w-4 text-[#3A8A3A]" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </SheetContent>
-      </Sheet>
+      <BottomSheet open={open} onOpenChange={setOpen} title="정렬">
+        <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="정렬">
+          {SORTS.map((s) => (
+            <SheetOptionRow
+              key={s}
+              selected={s === sort}
+              title={RANKING_SORT_LABEL[s]}
+              onClick={() => {
+                setSort(s);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      </BottomSheet>
     </section>
   );
 }

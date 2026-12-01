@@ -7,12 +7,23 @@ import { AppHeader } from "@/components/app-header";
 import {
   Drawer,
   DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { supabase } from "@/integrations/supabase/client";
 import { useFeedback } from "@/store/feedback";
 import { openStoreReview } from "@/lib/store-review";
 import { cn } from "@/lib/utils";
+import {
+  focusSheetTitle,
+  SheetCloseIconButton,
+  SHEET_DESC_CLASS,
+  SHEET_HEADER_CLASS,
+  SHEET_PRIMARY_BUTTON_CLASS,
+  SHEET_SECONDARY_BUTTON_CLASS,
+  SHEET_TITLE_CLASS,
+} from "@/components/common/BottomSheet";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -216,7 +227,10 @@ function FeedbackRow() {
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </button>
       </DrawerTrigger>
-      <DrawerContent className="mx-auto max-w-[430px] bg-background">
+      <DrawerContent
+        className="mx-auto max-h-[90dvh] max-w-[430px] rounded-t-[20px] bg-background"
+        onOpenAutoFocus={(e) => focusSheetTitle(e, (e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("[data-sheet-title]") ?? null)}
+      >
         <FeedbackSheet onClose={() => setOpen(false)} key={open ? "o" : "c"} />
       </DrawerContent>
     </Drawer>
@@ -316,14 +330,14 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
         : "자유롭게 의견을 남겨주세요";
 
   return (
-    <div className="px-5 pb-8 pt-2">
-      <div className="mx-auto h-1 w-8 rounded-full bg-[#E9ECEF]" />
-      <h3 className="mt-4 text-center text-title font-bold text-foreground">
-        AGDICT 어떠셨나요?
-      </h3>
-      <p className="mt-1 text-center text-caption text-muted-foreground">
-        여러분의 평가가 앱 개선에 큰 힘이 됩니다
-      </p>
+    <div className="pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <div className={SHEET_HEADER_CLASS}>
+        <span aria-hidden className="h-11 w-11" />
+        <DrawerTitle data-sheet-title tabIndex={-1} className={SHEET_TITLE_CLASS}>AGDICT 어떠셨나요?</DrawerTitle>
+        <SheetCloseIconButton onClick={onClose} />
+      </div>
+      <DrawerDescription className={SHEET_DESC_CLASS}>여러분의 평가가 앱 개선에 큰 힘이 됩니다</DrawerDescription>
+      <div className="px-5">
 
       {/* Sentiment row */}
       <div className="mt-6 grid grid-cols-5 gap-1">
@@ -418,17 +432,12 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
         </>
       )}
 
-      <button
-        type="button"
-        onClick={submit}
-        disabled={!canSubmit}
-        className={cn(
-          "mt-6 flex h-14 w-full items-center justify-center rounded-lg text-body font-bold text-white transition-colors",
-          canSubmit ? "bg-[#3A8A3A]" : "bg-[#ADB5BD]",
-        )}
-      >
-        {submitting ? "전송 중..." : "제출하기"}
-      </button>
+      </div>
+      <div className="px-5 pt-6">
+        <button type="button" onClick={submit} disabled={!canSubmit} className={SHEET_PRIMARY_BUTTON_CLASS}>
+          {submitting ? "전송 중..." : "제출하기"}
+        </button>
+      </div>
     </div>
   );
 }
@@ -442,12 +451,14 @@ function StoreReviewPrompt({
 }) {
   const heart = useMemo(() => (rating === 5 ? "😍" : "🙂"), [rating]);
   return (
-    <div className="px-5 pb-8 pt-2">
-      <div className="mx-auto h-1 w-8 rounded-full bg-[#E9ECEF]" />
-      <div className="mt-5 text-center text-[42px] leading-none">{heart}</div>
-      <h3 className="mt-3 text-center text-title font-bold text-foreground">
-        소중한 의견 감사합니다!
-      </h3>
+    <div className="pb-[calc(16px+env(safe-area-inset-bottom))]">
+      <div className={SHEET_HEADER_CLASS}>
+        <span aria-hidden className="h-11 w-11" />
+        <DrawerTitle data-sheet-title tabIndex={-1} className={SHEET_TITLE_CLASS}>소중한 의견 감사합니다!</DrawerTitle>
+        <SheetCloseIconButton onClick={onClose} />
+      </div>
+      <div className="px-5">
+      <div className="mt-3 text-center text-[42px] leading-none">{heart}</div>
       <p className="mt-2 text-center text-body leading-relaxed text-muted-foreground">
         스토어에도 한 줄 남겨주시면
         <br />
@@ -461,17 +472,18 @@ function StoreReviewPrompt({
             if (opened) toast("스토어로 이동합니다");
             onClose();
           }}
-          className="flex h-14 w-full items-center justify-center rounded-lg bg-[#3A8A3A] text-body font-bold text-white"
+          className={SHEET_PRIMARY_BUTTON_CLASS}
         >
           스토어에 리뷰 쓰기
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="flex h-14 w-full items-center justify-center rounded-lg bg-[#F1F3F5] text-body font-semibold text-foreground"
+          className={SHEET_SECONDARY_BUTTON_CLASS}
         >
           다음에 할게요
         </button>
+      </div>
       </div>
     </div>
   );

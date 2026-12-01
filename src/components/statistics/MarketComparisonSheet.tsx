@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BottomSheet, SheetCloseButton } from "@/components/common/BottomSheet";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MARKETS } from "@/lib/mock/markets";
 import { MAX_COMPARE, useTrendCompare } from "@/store/trend-compare";
@@ -34,19 +34,16 @@ export function MarketComparisonSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="flex max-h-[85dvh] flex-col rounded-t-2xl p-0">
-        <SheetHeader className="shrink-0 px-5 pt-5">
-          <SheetTitle className="text-subtitle font-bold">시장 추가</SheetTitle>
-        </SheetHeader>
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="시장 추가"
+      description={`현재 ${compareIds.length}/${MAX_COMPARE}개 선택됨`}
+      footer={<SheetCloseButton onClick={() => onOpenChange(false)} />}
+    >
+        <div>
 
-        <div className="shrink-0 mt-2 px-5 text-meta text-[#6C757D]">
-          현재 {compareIds.length}/{MAX_COMPARE}개 선택됨
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-
-        <ul className="px-2 pb-4 pt-2">
+        <ul className="px-2 pb-4 pt-1">
           {/* 전국 always-on row */}
           <li className="flex items-center gap-3 rounded-[10px] px-3 py-3">
             <Checkbox checked disabled />
@@ -70,7 +67,7 @@ export function MarketComparisonSheet({
                           type="button"
                           onClick={() => setExpanded((p) => ({ ...p, [m.id]: !p[m.id] }))}
                           aria-label={open ? "접기" : "펼치기"}
-                          className="grid h-6 w-6 place-items-center rounded hover:bg-[#F1F3F5]"
+                          className="-m-2.5 grid h-11 w-11 place-items-center rounded hover:bg-[#F1F3F5]"
                         >
                           {open ? (
                             <ChevronDown className="h-3.5 w-3.5 text-[#495057]" />
@@ -150,16 +147,6 @@ export function MarketComparisonSheet({
           </p>
         </div>
 
-        <div className="shrink-0 border-t border-[#E9ECEF] bg-white px-5 py-3">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="flex w-full items-center justify-center rounded-[12px] bg-[#3A8A3A] py-3 text-body font-black text-white active:bg-[#2F6F2F]"
-          >
-            완료
-          </button>
-        </div>
-      </SheetContent>
-    </Sheet>
+    </BottomSheet>
   );
 }
