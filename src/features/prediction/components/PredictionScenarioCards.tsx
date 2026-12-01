@@ -23,7 +23,6 @@ export function PredictionScenarioCards({
   rangeStart,
   rangeEnd,
   hasClosedDays,
-  ended,
 }: {
   summary: MedianSummary | null;
   remaining: MedianSummary | null;
@@ -31,7 +30,6 @@ export function PredictionScenarioCards({
   rangeStart: string | null;
   rangeEnd: string | null;
   hasClosedDays: boolean;
-  ended: boolean;
 }) {
   const kg = (v: number) => formatKgPrice(pricePerKg(v, unitKg));
   return (
@@ -48,9 +46,7 @@ export function PredictionScenarioCards({
       ) : (
         <p className="rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">유효한 예상가가 없어 기간 요약을 계산할 수 없어요.</p>
       )}
-      {ended ? (
-        <p className="mt-2 text-meta text-[#6C757D]">이 예측 기간은 종료됐어요</p>
-      ) : remaining ? (
+      {remaining ? (
         <p className="mt-2 text-meta text-[#495057]">
           오늘 이후 남은 기간: 최고 {kg(remaining.max.value)} · 최저 {kg(remaining.min.value)}원/kg
         </p>

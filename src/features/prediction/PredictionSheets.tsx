@@ -176,7 +176,7 @@ export function RecommendationSheetRoute() {
             <MarkdownView source={content} />
           </div>
         ) : !summary ? (
-          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-3 text-caption text-[#495057]">추천 내용을 준비하고 있어요</p>
+          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-3 text-caption text-[#495057]">제공된 추천 내용이 없어요</p>
         ) : null}
       </div>
     </PredictionSheetFrame>

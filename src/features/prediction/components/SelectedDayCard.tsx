@@ -8,13 +8,12 @@ import { InlineBadge } from "./shared";
 
 /**
  * 차트 아래 선택일 정보. 차트에서 고른 날짜의 예상가이며 추천 카드의 날짜·문구·마커를 덮어쓰지 않는다.
- * 추천일을 고른 경우에만 추천 배지(지난 추천이면 "지난 추천일")와 옅은 초록 면으로 구분한다.
+ * 원본 추천일을 고른 경우에만 "추천일" 배지와 옅은 초록 면으로 구분한다 (날짜 경과 배지 없음).
  */
 export function SelectedDayCard({
   date,
   day,
   isRecommended,
-  recommendationPast,
   isFarmer,
   unitKg,
   quantityKg,
@@ -25,7 +24,6 @@ export function SelectedDayCard({
   date: string | null;
   day: DayState;
   isRecommended: boolean;
-  recommendationPast: boolean;
   isFarmer: boolean;
   unitKg: number | null;
   quantityKg: number | null;
@@ -47,7 +45,7 @@ export function SelectedDayCard({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
         <span className="whitespace-nowrap text-body font-bold text-foreground">{date ? `${korMonthDay(date)} 예상가` : "선택일 예상가"}</span>
-        {isRecommended ? <InlineBadge tone="green">{recommendationPast ? "지난 추천일" : "추천일"}</InlineBadge> : null}
+        {isRecommended ? <InlineBadge tone="green">추천일</InlineBadge> : null}
       </div>
 
       {day.kind === "forecast" ? (

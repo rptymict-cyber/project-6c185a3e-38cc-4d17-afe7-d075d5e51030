@@ -6,7 +6,7 @@ import type { Horizon, UiViewpoint } from "../data/contract";
 /**
  * AI 출하·매입 추천 메인 카드.
  * 틸다 recommendation(prediction_id + 관점)만 표시하고 앱에서 날짜·추천 문장을 새로 만들지 않는다.
- * 지난 추천일도 같은 구성을 유지하고 "지난 추천일" 배지로만 구분한다.
+ * 추천 날짜가 오늘보다 이전이어도 날짜 경과 배지·대체 문구 없이 원본 날짜·요약·금액과 같은 카드 구조를 그대로 보여준다.
  * 색: 단색 브랜드 초록(primary-hover #2E7A2E, 흰 글자 5.3:1), 가격 상자 #3B843B(4.6:1). 반투명 글자 사용 안 함.
  */
 export function PredictionInsightCard({
@@ -31,7 +31,6 @@ export function PredictionInsightCard({
   const isFarmer = viewpoint === "farmer";
   const title = isFarmer ? "AI 출하 추천" : "AI 매입 추천";
   const amountLabel = isFarmer ? "예상 판매금액" : "예상 매입액";
-  const past = (state.kind === "ok" || state.kind === "noPrice") && state.past;
   const summary = state.kind === "none" ? null : state.summary.trim();
 
   return (
@@ -39,17 +38,14 @@ export function PredictionInsightCard({
       aria-label={title}
       className="relative overflow-hidden rounded-2xl bg-primary-hover p-5 text-white"
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="min-w-0 break-keep text-meta font-bold leading-normal">
-          {title} · {horizon}일 예측
-        </span>
-        {past ? <span className="inline-flex h-6 shrink-0 items-center rounded border border-white px-2 text-meta font-bold leading-none">지난 추천일</span> : null}
+      <div className="break-keep text-meta font-bold leading-normal">
+        {title} · {horizon}일 예측
       </div>
 
       {state.kind === "none" ? (
         <>
-          <p className="mt-4 text-body-lg font-extrabold">추천 정보를 준비하고 있어요</p>
-          <p className="mt-2 text-caption text-white">이 예측의 {isFarmer ? "출하" : "매입"} 추천이 아직 공개되지 않았어요.</p>
+          <p className="mt-4 text-body-lg font-extrabold">추천 정보가 없어요</p>
+          <p className="mt-2 text-caption text-white">이 예측에는 {isFarmer ? "출하" : "매입"} 추천 정보가 없어요.</p>
         </>
       ) : (
         <>
@@ -72,7 +68,7 @@ export function PredictionInsightCard({
           {/* 금액이 길어지면 글자를 줄이지 않고 두 줄로 내려 배치 */}
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-3 rounded-xl bg-[#3B843B] px-4 py-3">
             <div className="min-w-0 flex-1 basis-auto">
-              <div className="text-meta font-semibold text-white">추천일 예상가</div>
+              <div className="text-meta font-semibold text-white">예상 시세</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-0.5 tabular-nums">
                 <span className="whitespace-nowrap text-[17px] font-black leading-tight">{formatKgPrice(pricePerKg(state.median, unitKg))}</span>
                 <span className="whitespace-nowrap text-meta font-bold">원/kg</span>
@@ -96,7 +92,7 @@ export function PredictionInsightCard({
           disabled={!hasContent}
           className="flex h-12 items-center justify-center rounded-xl bg-white px-2 text-caption font-bold text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:border disabled:border-white disabled:bg-[#3B843B] disabled:text-white"
         >
-          {hasContent ? "추천 근거 보기" : "추천 근거 준비 중"}
+          {hasContent ? "추천 근거 보기" : "추천 근거 없음"}
         </button>
         <button
           type="button"

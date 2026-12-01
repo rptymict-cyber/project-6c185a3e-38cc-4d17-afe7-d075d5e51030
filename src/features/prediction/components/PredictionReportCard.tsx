@@ -4,9 +4,9 @@ import { LIST_PAGE_SIZE, LoadMoreButton } from "@/components/common/LoadMoreButt
 import { ChevronRight, ExternalLink, FileText } from "lucide-react";
 import type { ReportLookup, PredictionRepository } from "../data/repository";
 import { safeExternalUrl } from "../data/calc";
-import { dotDate, kstFull, md } from "../data/dates";
+import { dotDate, kstFull, korMonthDay } from "../data/dates";
 import type { ArticleRow, ArticleType } from "../data/contract";
-import { InlineBadge, SourceUnitNotice } from "./shared";
+import { SourceUnitNotice } from "./shared";
 import type { CropRow } from "../data/contract";
 
 export const ARTICLE_TYPE_LABEL: Record<ArticleType, string> = { MONTHLY: "월간", WEEKLY: "주간", OTHER: "기타" };
@@ -18,7 +18,7 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
     return (
       <div className="rounded-2xl border border-dashed border-[#DEE2E6] bg-white p-4">
         <div className="text-body font-bold text-foreground">가격 전망 리포트</div>
-        <p className="mt-1 text-caption text-[#6C757D]">리포트를 준비하고 있어요. 가격 차트는 그대로 확인할 수 있어요.</p>
+        <p className="mt-1 text-caption text-[#6C757D]">이 예측에 연결된 가격 전망 리포트가 없어요.</p>
       </div>
     );
   }
@@ -27,18 +27,16 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
   const edited = report.updated_at && report.updated_at !== report.created_at ? kstFull(report.updated_at) : null;
   return (
     <div className="rounded-2xl border border-[#E9ECEF] bg-white p-4">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-body font-bold text-foreground">가격 전망 리포트</span>
-        {isPrevious ? <InlineBadge tone="amber">이전 기준 리포트</InlineBadge> : null}
-      </div>
+      <div className="text-body font-bold text-foreground">가격 전망 리포트</div>
       <div className="mt-0.5 text-meta text-[#6C757D]">
         작성 {kstFull(report.created_at) ?? "—"}
         {edited ? ` · 수정 ${edited}` : ""}
       </div>
+      {/* 다른 예측에 연결된 리포트면 경고 배지 대신 원래 소유 예측의 기준일·기간만 사실대로 표시 */}
       {isPrevious ? (
-        <p className="mt-2 rounded-lg bg-[#FFF9F0] px-2.5 py-1.5 text-meta leading-snug text-[#B35C00]">
-          예측 기준일 {md(owner.prediction_base_date)} · {owner.prediction_horizon}일 예측의 리포트예요. 현재 가격과 별개 자료예요.
-        </p>
+        <div className="mt-0.5 text-meta text-[#6C757D]">
+          {korMonthDay(owner.prediction_base_date)} 기준 · {owner.prediction_horizon}일 예측의 리포트
+        </div>
       ) : null}
       <div className="mt-2 text-body-lg font-bold leading-snug text-foreground">{report.report_title}</div>
       {report.report_summary ? (

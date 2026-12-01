@@ -195,7 +195,7 @@ function PredictionPage() {
             }
           />
         ) : comboState === "preparing" ? (
-          <StateNotice className="mt-4" title="예측 정보를 준비하고 있어요" description={`${crop?.crop_name} × ${market?.market_name}의 ${store.horizon}일 예측이 아직 공개되지 않았어요. 다른 기간이나 시장을 선택해보세요.`} />
+          <StateNotice className="mt-4" title="예측 정보가 없어요" description={`${crop?.crop_name} × ${market?.market_name}의 ${store.horizon}일 예측 정보가 없어요. 다른 기간이나 시장을 선택해보세요.`} />
         ) : null}
 
         {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
@@ -247,7 +247,6 @@ function PredictionPage() {
                   date={screen.selectedDate}
                   day={screen.selectedDay}
                   isRecommended={!!recDate && recDate === screen.selectedDate}
-                  recommendationPast={(screen.recState.kind === "ok" || screen.recState.kind === "noPrice") && screen.recState.past}
                   isFarmer={isFarmer}
                   unitKg={unitKg}
                   quantityKg={store.quantityKg}
@@ -264,7 +263,6 @@ function PredictionPage() {
                     rangeStart={addDays(prediction.prediction_base_date, 1)}
                     rangeEnd={predictionEndDate(prediction)}
                     hasClosedDays={prediction.daily_predictions.some((d) => d.is_market_closed)}
-                    ended={screen.predictionEnded}
                   />
                 </div>
               </SectionBoundary>

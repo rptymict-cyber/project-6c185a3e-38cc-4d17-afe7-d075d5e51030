@@ -98,7 +98,7 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 
 - AI 예측·홈 AI 카드·농업 뉴스는 `src/features/prediction/data/source.ts`의 `repository`만 조회한다 — 원본 계약(SQL v3 → `public/data/tilda-v3.json`)과 화면 사이의 단일 조회 계층이라 운영 연동 시 load만 교체하면 된다.
 - 원/kg·총액·등락·요약·비교 순위 계산은 `data/calc.ts` 함수만 쓴다 — 차트·추천·범위·비교가 같은 환산을 써야 숫자가 어긋나지 않는다 (총액은 원본가×kg÷trade_unit_kg, 화면 반올림값 재사용 금지).
-- 공개 기준은 마지막 COMPLETED data_release이고, 화면의 "오늘"은 `data/clock.ts`의 `predictionToday()`(실제 한국 날짜)만 쓴다. 고정 시나리오 날짜는 테스트 주입(`globalThis.__AGDICT_TEST_TODAY__`)으로만 — 원본 날짜를 오늘로 밀지 않고 만료·지난 추천 상태를 그대로 보여주기 위해.
+- 공개 기준은 마지막 COMPLETED data_release이고, 화면의 "오늘"은 `data/clock.ts`의 `predictionToday()`(실제 한국 날짜)만 쓴다. 고정 시나리오 날짜는 테스트 주입(`globalThis.__AGDICT_TEST_TODAY__`)으로만 — 원본 날짜를 오늘로 밀지 않기 위해. 추천일·예측 기간이 오늘보다 이전이어도 경과 배지·대체 문구·카드 축소 없이 원본을 그대로 보여준다(2026-12-01 지시).
 - 사용자 화면(시트·토스트·접근성 이름·head 포함)에 목데이터·샘플·데모·API 연동·개발 확인용 설명을 노출하지 않는다 — 서비스 화면이므로 내부 구현 사정은 코드 주석에만 둔다.
 - 예측 차트의 확대/이동·툴팁 초기화는 `resetKey`(예측 ID·시장·기간) 변경에만 묶는다 — 날짜 선택·관점·수량 변경마다 축 배열이 새로 생겨 상태가 풀리던 문제 방지.
 - 예측 화면의 독립 시트는 `/prediction/sheet/*` Route로 둔다 (대응표: `docs/ds/prediction-route-map.md`).
