@@ -27,6 +27,7 @@ import { Route as NewsIndexRouteImport } from './routes/news.index'
 import { Route as NewsIdRouteImport } from './routes/news.$id'
 import { Route as NotificationsIndexRouteImport } from './routes/notifications.index'
 import { Route as NotificationsSettingsRouteImport } from './routes/notifications.settings'
+import { Route as PredictionRecentPriceRouteImport } from './routes/prediction_.recent-price'
 import { Route as StatisticsIndexRouteImport } from './routes/statistics.index'
 import { Route as StatisticsVarietyRouteImport } from './routes/statistics.$variety'
 import { Route as WatchlistIndexRouteImport } from './routes/watchlist.index'
@@ -137,6 +138,11 @@ const NotificationsSettingsRoute = NotificationsSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => NotificationsRoute,
+} as any)
+const PredictionRecentPriceRoute = PredictionRecentPriceRouteImport.update({
+  id: '/prediction_/recent-price',
+  path: '/prediction/recent-price',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const StatisticsIndexRoute = StatisticsIndexRouteImport.update({
   id: '/statistics/',
@@ -262,6 +268,7 @@ export interface FileRoutesByFullPath {
   '/weather': typeof WeatherRoute
   '/news/$id': typeof NewsIdRoute
   '/notifications/settings': typeof NotificationsSettingsRouteWithChildren
+  '/prediction/recent-price': typeof PredictionRecentPriceRoute
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market/': typeof MarketIndexRoute
@@ -299,6 +306,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/weather': typeof WeatherRoute
   '/news/$id': typeof NewsIdRoute
+  '/prediction/recent-price': typeof PredictionRecentPriceRoute
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market': typeof MarketIndexRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/weather': typeof WeatherRoute
   '/news/$id': typeof NewsIdRoute
   '/notifications/settings': typeof NotificationsSettingsRouteWithChildren
+  '/prediction_/recent-price': typeof PredictionRecentPriceRoute
   '/statistics/$variety': typeof StatisticsVarietyRoute
   '/watchlist/add': typeof WatchlistAddRoute
   '/market/': typeof MarketIndexRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/weather'
     | '/news/$id'
     | '/notifications/settings'
+    | '/prediction/recent-price'
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market/'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/weather'
     | '/news/$id'
+    | '/prediction/recent-price'
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market'
@@ -459,6 +470,7 @@ export interface FileRouteTypes {
     | '/weather'
     | '/news/$id'
     | '/notifications/settings'
+    | '/prediction_/recent-price'
     | '/statistics/$variety'
     | '/watchlist/add'
     | '/market/'
@@ -499,6 +511,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   WeatherRoute: typeof WeatherRoute
   NewsIdRoute: typeof NewsIdRoute
+  PredictionRecentPriceRoute: typeof PredictionRecentPriceRoute
   StatisticsVarietyRoute: typeof StatisticsVarietyRoute
   WatchlistAddRoute: typeof WatchlistAddRoute
   NewsIndexRoute: typeof NewsIndexRoute
@@ -634,6 +647,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/notifications/settings'
       preLoaderRoute: typeof NotificationsSettingsRouteImport
       parentRoute: typeof NotificationsRoute
+    }
+    '/prediction_/recent-price': {
+      id: '/prediction_/recent-price'
+      path: '/prediction/recent-price'
+      fullPath: '/prediction/recent-price'
+      preLoaderRoute: typeof PredictionRecentPriceRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/statistics/': {
       id: '/statistics/'
@@ -869,6 +889,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   WeatherRoute: WeatherRoute,
   NewsIdRoute: NewsIdRoute,
+  PredictionRecentPriceRoute: PredictionRecentPriceRoute,
   StatisticsVarietyRoute: StatisticsVarietyRoute,
   WatchlistAddRoute: WatchlistAddRoute,
   NewsIndexRoute: NewsIndexRoute,

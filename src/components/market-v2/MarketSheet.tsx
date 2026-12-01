@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
-import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
+import { BottomSheet, SheetApplyButton, SheetOptionRow, useSheetDraft } from "@/components/common/BottomSheet";
 import { MARKETS, nearestMarket, DEFAULT_MARKET } from "@/lib/mock/markets";
 import { useMarketFilter } from "@/store/market";
 import { useLocation } from "@/store/location";
@@ -22,7 +22,7 @@ export function MarketSheet({
   includeAll?: boolean;
 }) {
   const store = useMarketFilter();
-  const marketId = value ?? store.marketId;
+  const committedId = value ?? store.marketId;
   const setMarket = onSelect ?? store.setMarket;
   const granted = useLocation((s) => s.granted);
   const request = useLocation((s) => s.request);
@@ -33,8 +33,12 @@ export function MarketSheet({
     if (open) setQ("");
   }, [open]);
 
-  const pick = (id: string, label: string) => {
-    setMarket(id, label);
+  // 행·"가장 가까운 도매시장 찾기"는 임시 선택만 바꾸고, "적용"에서 저장·닫기 (닫기 = 취소)
+  const [draft, setDraft] = useSheetDraft<{ id: string; label: string } | null>(open, null);
+  const marketId = draft?.id ?? committedId;
+  const pick = (id: string, label: string) => setDraft({ id, label });
+  const apply = () => {
+    if (draft && draft.id !== committedId) setMarket(draft.id, draft.label);
     onOpenChange(false);
   };
 
@@ -74,6 +78,7 @@ export function MarketSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="도매시장 선택"
+      footer={<SheetApplyButton onClick={apply} />}
       description={
         isFallback ? (
           <>

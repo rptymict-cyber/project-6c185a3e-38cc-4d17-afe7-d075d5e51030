@@ -102,4 +102,6 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 - 사용자 화면(시트·토스트·접근성 이름·head 포함)에 목데이터·샘플·데모·API 연동·개발 확인용 설명을 노출하지 않는다 — 서비스 화면이므로 내부 구현 사정은 코드 주석에만 둔다.
 - 예측 차트의 확대/이동·툴팁 초기화는 `resetKey`(예측 ID·시장·기간) 변경에만 묶는다 — 날짜 선택·관점·수량 변경마다 축 배열이 새로 생겨 상태가 풀리던 문제 방지.
 - 예측 화면의 독립 시트는 `/prediction/sheet/*` Route로 둔다 (대응표: `docs/ds/prediction-route-map.md`).
+- 선택·설정형 바텀시트의 임시 선택은 `BottomSheet.tsx`의 `useSheetDraft(open, committed)` + `SheetApplyButton`만 쓴다 — 시트마다 draft 초기화·취소 처리가 달라지지 않게.
+- AI 예측 "최근 시세 보기"는 `/prediction/recent-price`(crop_id×market_id → actual_price 원본, `data/recentPrice.ts`)로 연다 — 일반 시세(/market)의 생성형 데이터·시장 ID와 섞지 않고 강서·구리 등 모든 예측 시장을 같은 원본 경로로 보이기 위해.
 - 홈/상세 날씨와 실시간 거래는 `WEATHER_SOURCE_CONNECTED`(lib/mock/weather.ts)·`LIVE_TRADES_SOURCE_CONNECTED`(lib/services/live-prices.ts)가 false면 빈 상태만 렌더한다 — 실제 응답 없이 고정·생성 값을 오늘 날씨·실거래로 보이지 않기 위해.

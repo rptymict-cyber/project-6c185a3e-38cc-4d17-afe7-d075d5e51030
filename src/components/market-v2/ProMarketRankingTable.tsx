@@ -6,7 +6,7 @@ import {
   type RankingSort,
 } from "@/lib/mock/market-analysis";
 import { useMarketFilter } from "@/store/market";
-import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
+import { BottomSheet, SheetApplyButton, SheetOptionRow, useSheetDraft } from "@/components/common/BottomSheet";
 import { cn } from "@/lib/utils";
 
 const SORTS: RankingSort[] = ["price-desc", "price-asc", "volume-desc", "change-desc"];
@@ -15,6 +15,8 @@ export function ProMarketRankingTable() {
   const f = useMarketFilter();
   const [sort, setSort] = useState<RankingSort>("price-desc");
   const [open, setOpen] = useState(false);
+  // 정렬 시트: 행은 임시 선택만, "적용"에서 저장 (닫기 = 취소)
+  const [sortDraft, setSortDraft] = useSheetDraft(open, sort);
 
   const rows = getMarketRankings({
     itemId: f.itemId,
@@ -85,17 +87,26 @@ export function ProMarketRankingTable() {
         </table>
       </div>
 
-      <BottomSheet open={open} onOpenChange={setOpen} title="정렬">
+      <BottomSheet
+        open={open}
+        onOpenChange={setOpen}
+        title="정렬"
+        footer={
+          <SheetApplyButton
+            onClick={() => {
+              setSort(sortDraft);
+              setOpen(false);
+            }}
+          />
+        }
+      >
         <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="정렬">
           {SORTS.map((s) => (
             <SheetOptionRow
               key={s}
-              selected={s === sort}
+              selected={s === sortDraft}
               title={RANKING_SORT_LABEL[s]}
-              onClick={() => {
-                setSort(s);
-                setOpen(false);
-              }}
+              onClick={() => setSortDraft(s)}
             />
           ))}
         </div>

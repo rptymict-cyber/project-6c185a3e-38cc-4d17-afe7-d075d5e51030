@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { applyMarketSelection } from "@/lib/goto-market";
 import { AppShell } from "@/components/app-shell";
 import { AppHeader } from "@/components/app-header";
 import { PredictionChart } from "@/features/prediction/components/PredictionChart";
@@ -211,13 +210,11 @@ function PredictionPage() {
                   hasContent={!!(screen.recommendation?.recommendation_content || screen.recommendation?.recommendation_summary?.trim())}
                   onOpenRationale={() => openSheet("/prediction/sheet/recommendation")}
                   onOpenMarket={() => {
-                    // 복귀용: AI 조건은 이미 저장됨. 차트 선택일·스크롤만 따로 보존하고 시세 화면 진입 기록을 남긴다
+                    // 복귀용: AI 조건은 이미 저장됨. 차트 선택일·스크롤만 따로 보존하고 최근 시세 화면 진입 기록을 남긴다
                     saveReturnSnapshot({ selectedDate: screen.selectedDate, scrollY: window.scrollY, predictionId: prediction.prediction_id });
                     markMarketEntryFromPrediction();
-                    // 일반 시세 메뉴로 이동 (확인된 품목명 매핑만, 시장 UUID·등급·품종은 넘기지 않음)
-                    const legacy = crop ? LEGACY_ROUTE_CROP[crop.crop_name] : undefined;
-                    if (legacy) applyMarketSelection(legacy);
-                    navigate({ to: "/market", search: { from: "prediction" } });
+                    // 선택한 crop_id × market_id의 틸다 실제 거래가격 원본 화면 (일반 시세의 생성형 데이터·시장 ID로 바꾸지 않음)
+                    navigate({ to: "/prediction/recent-price", search: { ...(crop ? { cropId: crop.crop_id } : {}), ...(market ? { marketId: market.market_id } : {}) } });
                   }}
                 />
               </div>
@@ -313,9 +310,6 @@ function PredictionPage() {
           </>
         ) : null}
 
-        <p className="mt-2 px-2 text-center text-meta leading-snug text-[#868E96]">
-          예상 시세는 실제 시세와 다를 수 있어요. 최종 판단은 사용자에게 있어요.
-        </p>
       </div>
       <Outlet />
     </AppShell>
@@ -331,11 +325,3 @@ function Band({ children, first = false, label }: { children: ReactNode; first?:
   );
 }
 
-/** 일반 시세 메뉴의 품목 키 (품목명 기준, 품종·등급은 넘기지 않음) */
-const LEGACY_ROUTE_CROP: Record<string, string> = {
-  사과: "apple",
-  배추: "cabbage",
-  무: "radish",
-  양파: "onion",
-  마늘: "garlic",
-};

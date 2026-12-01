@@ -11,7 +11,7 @@
  *
  * 라이브러리가 다른 시트(vaul Drawer)는 아래 클래스 상수만 재사용한다.
  */
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -100,6 +100,20 @@ export function BottomSheet({
       </SheetContent>
     </Sheet>
   );
+}
+
+/**
+ * 선택·설정 시트의 임시 선택(draft). 열릴 때마다 현재 확정값으로 초기화하고,
+ * 행 클릭은 draft만 바꾼다. "적용"에서만 확정 setter를 호출 → ×·배경·Escape·뒤로가기는 자동으로 취소.
+ */
+export function useSheetDraft<T>(open: boolean, committed: T) {
+  const [draft, setDraft] = useState<T>(committed);
+  useEffect(() => {
+    if (open) setDraft(committed);
+    // 열린 순간의 확정값만 기준으로 삼는다 (열려 있는 동안 확정값 변화로 draft를 덮어쓰지 않음)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+  return [draft, setDraft] as const;
 }
 
 /** 선택·설정 시트의 하단 주요 버튼 (라벨 기본 "적용") */

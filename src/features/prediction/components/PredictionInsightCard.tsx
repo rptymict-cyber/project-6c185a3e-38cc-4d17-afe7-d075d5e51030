@@ -70,13 +70,13 @@ export function PredictionInsightCard({
             <div className="min-w-0 flex-1 basis-auto">
               <div className="text-meta font-semibold text-white">예상 시세</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-0.5 tabular-nums">
-                <span className="whitespace-nowrap text-[17px] font-black leading-tight">{formatKgPrice(pricePerKg(state.median, unitKg))}</span>
+                <span className="whitespace-nowrap text-body-lg font-black leading-tight">{formatKgPrice(pricePerKg(state.median, unitKg))}</span>
                 <span className="whitespace-nowrap text-meta font-bold">원/kg</span>
               </div>
             </div>
             <div className="min-w-0 flex-1 basis-auto">
               <div className="text-meta font-semibold text-white">{amountLabel}</div>
-              <div className="mt-1 whitespace-nowrap text-[17px] font-black leading-tight tabular-nums">{formatWon(totalAmount(state.median, quantityKg, unitKg))}</div>
+              <div className="mt-1 whitespace-nowrap text-body-lg font-black leading-tight tabular-nums">{formatWon(totalAmount(state.median, quantityKg, unitKg))}</div>
               <div className="break-keep text-meta text-white">{quantityKg != null ? `${formatKgPrice(quantityKg)}kg 기준` : "수량 입력 필요"}</div>
             </div>
           </div>
@@ -103,7 +103,7 @@ export function PredictionInsightCard({
         </button>
       </div>
       {/* 비용 안내는 카드 하단에 한 번만 (순이익·확정 수익으로 읽히지 않게) */}
-      {state.kind === "ok" ? <p className="mt-3 break-keep text-meta text-white">물류비·수수료·보관비를 제외한 예상 금액이에요.</p> : null}
+      {state.kind === "ok" ? <p className="mt-3 break-keep text-meta text-white">물류비·수수료·보관비는 반영하지 않았어요.</p> : null}
     </section>
   );
 }

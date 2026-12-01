@@ -6,7 +6,7 @@ import { DetailHeader } from "@/components/detail-header";
 import { AppShell } from "@/components/app-shell";
 import { CropIcon } from "@/components/crop-icon";
 import { cn } from "@/lib/utils";
-import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
+import { BottomSheet, SheetApplyButton, SheetOptionRow, useSheetDraft } from "@/components/common/BottomSheet";
 import { useCropSelection } from "@/store/cropSelection";
 import { getCategoryById, getItemById, getVarietyById } from "@/lib/catalog-service";
 import { MARKETS } from "@/lib/mock/markets";
@@ -278,11 +278,13 @@ function UnitPickerSheet({
   selected: string;
   onSelect: (unit: string) => void;
 }) {
+  // 행은 임시 선택만, "적용"에서 onSelect(저장·닫기) — 닫기 = 취소
+  const [draft, setDraft] = useSheetDraft(open, selected);
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="단위 선택">
+    <BottomSheet open={open} onOpenChange={onOpenChange} title="단위 선택" footer={<SheetApplyButton onClick={() => onSelect(draft)} />}>
       <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="단위">
         {UNIT_OPTIONS.map((u) => (
-          <SheetOptionRow key={u} selected={u === selected} title={u} onClick={() => onSelect(u)} />
+          <SheetOptionRow key={u} selected={u === draft} title={u} onClick={() => setDraft(u)} />
         ))}
       </div>
     </BottomSheet>
@@ -300,12 +302,18 @@ function MarketPickerSheet({
   selectedId: string;
   onSelect: (id: string, name: string) => void;
 }) {
+  // 행은 임시 선택만, "적용"에서 onSelect(저장·닫기) — 닫기 = 취소
+  const [draft, setDraft] = useSheetDraft(open, { id: selectedId, name: "" });
+  const apply = () => {
+    if (draft.id === selectedId) return onOpenChange(false);
+    onSelect(draft.id, draft.name);
+  };
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="도매시장 선택">
+    <BottomSheet open={open} onOpenChange={onOpenChange} title="도매시장 선택" footer={<SheetApplyButton onClick={apply} />}>
       <div className="mt-1 divide-y divide-[#F1F3F5]" role="listbox" aria-label="도매시장">
-        <SheetOptionRow selected={selectedId === ALL_MARKET_ID} title="전체 시장" onClick={() => onSelect(ALL_MARKET_ID, ALL_MARKET_NAME)} />
+        <SheetOptionRow selected={draft.id === ALL_MARKET_ID} title="전체 시장" onClick={() => setDraft({ id: ALL_MARKET_ID, name: ALL_MARKET_NAME })} />
         {MARKETS.map((m) => (
-          <SheetOptionRow key={m.id} selected={m.id === selectedId} title={m.name} subtitle={m.region} onClick={() => onSelect(m.id, m.name)} />
+          <SheetOptionRow key={m.id} selected={m.id === draft.id} title={m.name} subtitle={m.region} onClick={() => setDraft({ id: m.id, name: m.name })} />
         ))}
       </div>
     </BottomSheet>

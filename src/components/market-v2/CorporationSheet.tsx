@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { SheetSearch } from "./MarketSheet";
-import { BottomSheet, SheetOptionRow } from "@/components/common/BottomSheet";
+import { BottomSheet, SheetApplyButton, SheetOptionRow, useSheetDraft } from "@/components/common/BottomSheet";
 import { getCorporations } from "@/lib/mock/corporations";
 import { useMarketFilter } from "@/store/market";
 
-/** 법인 선택 — 행을 누르면 즉시 반영하고 닫는다 (기존 동작 유지, 외형만 공통 시트) */
+/** 법인 선택 — 행은 임시 선택만, "적용"에서 저장·닫기 (닫기 = 취소) */
 export function CorporationSheet({
   open,
   onOpenChange,
@@ -12,7 +12,8 @@ export function CorporationSheet({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const { marketId, marketLabel, corpId, setCorp } = useMarketFilter();
+  const { marketId, marketLabel, corpId, corpLabel, setCorp } = useMarketFilter();
+  const [draft, setDraft] = useSheetDraft(open, { id: corpId, label: corpLabel });
   const corps = getCorporations(marketId);
   const [q, setQ] = useState("");
   useEffect(() => {
@@ -22,7 +23,20 @@ export function CorporationSheet({
   const filtered = query ? corps.filter((c) => c.label.toLowerCase().includes(query)) : corps;
 
   return (
-    <BottomSheet open={open} onOpenChange={onOpenChange} title="법인 선택" description={`${marketLabel} 소속`}>
+    <BottomSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="법인 선택"
+      description={`${marketLabel} 소속`}
+      footer={
+        <SheetApplyButton
+          onClick={() => {
+            setCorp(draft.id, draft.label);
+            onOpenChange(false);
+          }}
+        />
+      }
+    >
       <div className="pt-2">
         <SheetSearch value={q} onChange={setQ} placeholder="도매법인명 검색" />
       </div>
@@ -31,12 +45,9 @@ export function CorporationSheet({
         {filtered.map((c) => (
           <SheetOptionRow
             key={c.id}
-            selected={c.id === corpId}
+            selected={c.id === draft.id}
             title={c.label}
-            onClick={() => {
-              setCorp(c.id, c.label);
-              onOpenChange(false);
-            }}
+            onClick={() => setDraft({ id: c.id, label: c.label })}
           />
         ))}
       </div>
