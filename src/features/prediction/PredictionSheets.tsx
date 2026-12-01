@@ -48,6 +48,7 @@ export function MarketSheetRoute() {
       open={open}
       onOpenChange={onOpenChange}
       options={screen.marketOptions}
+      statuses={screen.marketStatuses}
       cropName={screen.crop?.crop_name ?? null}
       value={screen.market?.market_id ?? null}
       onChange={(id) => {

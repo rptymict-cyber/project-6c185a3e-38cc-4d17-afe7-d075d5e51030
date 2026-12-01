@@ -7,7 +7,7 @@
  * - 본문만 스크롤, 헤더·푸터 고정. 상단 모서리 20px, 최대 높이 90dvh, 폭 최대 430px.
  * - 푸터: 좌우 20px · 상단 12px · 하단 16px+safe-area. 주요 버튼은 하나(선택·설정 시트는 "적용").
  * - 열릴 때 첫 포커스는 제목(tabIndex=-1)에 프로그램 방식으로 둔다 → ×가 자동 강조되지 않고, 입력 자동포커스·키보드도 띄우지 않는다.
- *   Tab 이동 시 focus-visible 표시·focus trap·Escape·닫힌 뒤 트리거 포커스 복귀는 Radix 기본 동작 유지.
+ *   Tab 이동 시 focus-visible 표시·focus trap·Escape는 Radix 기본 동작, 닫힌 뒤에는 열기 직전 포커스 요소로 복귀(트리거 없는 Route 시트 포함).
  *
  * 라이브러리가 다른 시트(vaul Drawer)는 아래 클래스 상수만 재사용한다.
  */
@@ -63,12 +63,26 @@ export function BottomSheet({
   bodyClassName?: string;
 }) {
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // 트리거 없이 열리는 시트(Route 시트 포함)도 닫힌 뒤 연 요소로 포커스를 돌려준다
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
         className={cn(SHEET_PANEL_CLASS, "[&>button:first-of-type]:hidden")}
-        onOpenAutoFocus={(e) => focusSheetTitle(e, titleRef.current)}
+        onOpenAutoFocus={(e) => {
+          const active = document.activeElement;
+          returnFocusRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+          focusSheetTitle(e, titleRef.current);
+        }}
+        onCloseAutoFocus={(e) => {
+          const el = returnFocusRef.current;
+          returnFocusRef.current = null;
+          if (el?.isConnected) {
+            e.preventDefault();
+            el.focus({ preventScroll: true });
+          }
+        }}
         {...(description ? {} : { "aria-describedby": undefined })}
       >
         <div className={SHEET_HEADER_CLASS}>
@@ -119,6 +133,8 @@ export function SheetOptionRow({
   badge,
   disabled = false,
   multi = false,
+  accent = false,
+  divider = false,
 }: {
   selected: boolean;
   onClick: () => void;
@@ -128,7 +144,13 @@ export function SheetOptionRow({
   badge?: ReactNode;
   disabled?: boolean;
   multi?: boolean;
+  /** 선택 행 좌측 녹색 강조선 */
+  accent?: boolean;
+  /** 좌우 20px 들여 쓴 하단 구분선 (마지막 행은 부모에서 생략) */
+  divider?: boolean;
 }) {
+  // 선택 불가 + 사유 배지 행은 체크 자리를 두지 않아 배지가 우측 끝에 붙는다
+  const showCheckSlot = !multi && !(disabled && badge);
   return (
     <button
       type="button"
@@ -137,9 +159,12 @@ export function SheetOptionRow({
       {...(multi ? { role: "checkbox", "aria-checked": selected } : { role: "option", "aria-selected": selected })}
       aria-disabled={disabled || undefined}
       className={cn(
-        "flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-[16px] leading-6 transition-colors active:bg-[#F8F9FA] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary",
+        "relative flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left text-[16px] leading-6 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary",
+        !disabled && "active:bg-[#F8F9FA]",
         selected && "bg-primary-tint",
         disabled && "cursor-not-allowed",
+        accent && selected && "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary",
+        divider && "after:absolute after:inset-x-5 after:bottom-0 after:h-px after:bg-[#E9ECEF]",
       )}
     >
       {multi ? (
@@ -155,16 +180,27 @@ export function SheetOptionRow({
       ) : null}
       {leading}
       <span className="min-w-0 flex-1">
-        <span className={cn("block", selected ? "font-bold text-[#1F5C1F]" : disabled ? "font-semibold text-[#ADB5BD]" : "font-semibold text-foreground")}>{title}</span>
-        {subtitle ? <span className={cn("block text-[14px] leading-5", disabled ? "text-[#ADB5BD]" : "text-[#6C757D]")}>{subtitle}</span> : null}
+        <span
+          className={cn(
+            "block break-keep",
+            accent ? (disabled ? "font-bold text-[#6C757D]" : "font-bold text-foreground") : selected ? "font-bold text-[#1F5C1F]" : disabled ? "font-semibold text-[#868E96]" : "font-semibold text-foreground",
+          )}
+        >
+          {title}
+        </span>
+        {subtitle ? <span className="block break-keep text-[14px] leading-5 text-[#6C757D]">{subtitle}</span> : null}
       </span>
       {badge}
-      {!multi ? <Check aria-hidden className={cn("h-5 w-5 shrink-0 text-primary", selected ? "visible" : "invisible")} /> : null}
+      {showCheckSlot ? <Check aria-hidden className={cn("h-5 w-5 shrink-0 text-primary", selected ? "visible" : "invisible")} /> : null}
     </button>
   );
 }
 
-/** 선택 불가 사유 배지 (예: 예측 미지원) */
+/** 상태 칩 (예: 예측 미지원·예측 준비 중). 버튼이 아닌 표시용: 옅은 회색 배경·얇은 테두리·진한 회색 글자 */
 export function SheetOptionBadge({ children }: { children: ReactNode }) {
-  return <span className="shrink-0 rounded-full bg-[#F1F3F5] px-2 py-0.5 text-[14px] font-bold leading-5 text-[#495057]">{children}</span>;
+  return (
+    <span className="pointer-events-none shrink-0 whitespace-nowrap rounded-md border border-[#DEE2E6] bg-[#F1F3F5] px-2 py-0.5 text-[14px] font-bold leading-5 text-[#495057]">
+      {children}
+    </span>
+  );
 }

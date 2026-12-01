@@ -37,6 +37,7 @@ import {
 } from "./calc";
 import { addDays } from "./dates";
 import type { MarketOption, PredictionRepository, ReportLookup } from "./repository";
+import { marketPredictionStatus, type MarketPredictionStatus } from "./marketStatus";
 
 export const PAST_WINDOW_DAYS = 90;
 
@@ -73,6 +74,8 @@ export interface PredictionScreen {
   unitKg: number | null;
   market: MarketRow | null;
   marketOptions: MarketOption[];
+  /** market_id → 선택 품목·기간 기준 예측 상태 (도매시장 선택 목록용) */
+  marketStatuses: Record<string, MarketPredictionStatus>;
   comboState: ComboState;
   prediction: PredictionRow | null;
   predictionIsPrevious: boolean;
@@ -202,6 +205,9 @@ export function buildPredictionScreen(
     unitKg,
     market,
     marketOptions,
+    marketStatuses: Object.fromEntries(
+      marketOptions.map((o) => [o.market.market_id, marketPredictionStatus(o, repo, input.horizon, published)]),
+    ),
     comboState,
     prediction,
     predictionIsPrevious: !!(prediction && published && prediction.prediction_base_date < published),
