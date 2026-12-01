@@ -44,12 +44,8 @@ function NewsPage() {
 
   return (
     <AppShell screenId="NEWS-001_농업뉴스" screenState={status === "ready" ? (items.length ? "Default" : "Empty") : status === "error" ? "Error" : "Loading"} header={<AppHeader title="농업 뉴스" showRefresh={false} />}>
-      <section className="bg-[#EAF5EA] px-5 pb-6 pt-6">
-        <h2 className="text-display font-black leading-[1.2] text-foreground">농업 뉴스</h2>
-        <p className="mt-2 text-body leading-[1.55] text-[#495057]">농산물 관련 공공 보고서를 확인해보세요</p>
-      </section>
-
-      <div className="px-4 pb-24 pt-4">
+      <div className="px-4 pb-24 pt-3">
+        <p className="mb-3 text-body text-[#495057]">농산물 관련 공공 보고서를 모았어요</p>
         {status === "error" ? (
           <StateNotice tone="warn" title="공공 보고서를 불러오지 못했어요" action={<button type="button" onClick={() => void loadTilda(true)} className="h-10 rounded-lg bg-[#3A8A3A] px-4 text-caption font-bold text-white">다시 시도</button>} />
         ) : status !== "ready" ? (

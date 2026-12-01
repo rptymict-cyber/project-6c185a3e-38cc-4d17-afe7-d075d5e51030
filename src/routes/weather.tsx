@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlertTriangle, ChevronDown, Droplets, Info, MapPin, Sun, Umbrella, Wind } from "lucide-react";
+import { AlertTriangle, ChevronDown, CloudOff, Droplets, Info, MapPin, Sun, Umbrella, Wind } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { WeatherIllustration } from "@/components/weather/WeatherIllustration";
 import {
-  MOCK_WEATHER,
-  DEFAULT_REGION_WEATHER,
-  getWeatherForRegion,
+  getConnectedWeather,
   getAlertLabel,
   getWeatherImpactStyle,
+  weatherRegionLabel,
+  WEATHER_EMPTY_MESSAGE,
 } from "@/lib/mock/weather";
 import { WeatherRegionSheet } from "@/components/weather/WeatherRegionSheet";
 import { useWeatherRegion } from "@/store/weatherRegion";
@@ -42,11 +42,44 @@ function WeatherDetailPage() {
   const regionId = useWeatherRegion((s) => s.regionId);
   const granted = useLocation((s) => s.granted);
   const [regionOpen, setRegionOpen] = useState(false);
-  const w = regionId
-    ? getWeatherForRegion(regionId)
-    : granted === true
-      ? MOCK_WEATHER
-      : DEFAULT_REGION_WEATHER;
+  // 실제 연동된 날씨 응답만 표시한다. 응답이 없으면 고정 값 대신 빈 상태.
+  const w = getConnectedWeather(regionId, granted);
+  if (!w) {
+    return (
+      <AppShell screenId="WTR-001_날씨상세" screenState="Empty" header={<DetailHeader title="날씨 상세" onBack={goBack} />}>
+        <div className="bg-[#F8FAFC] pb-6">
+          <section className="px-4 pt-3">
+            <div
+              className="relative overflow-hidden rounded-[24px] p-5 text-white"
+              style={{ background: "linear-gradient(135deg, #0D75C7 0%, #0A65B2 55%, #07579C 100%)" }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 truncate text-body text-white/85" suppressHydrationWarning>
+                  {kstLongDate()}
+                </div>
+                <button
+                  type="button"
+                  aria-label="지역 변경"
+                  onClick={() => setRegionOpen(true)}
+                  className="relative flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/30 bg-white/[0.14] pl-3 pr-2.5 text-white transition-colors duration-150 active:bg-white/[0.24] after:absolute after:-inset-1 after:content-['']"
+                  style={{ fontSize: 16, fontWeight: 600, lineHeight: "22px" }}
+                >
+                  <MapPin className="h-4 w-4 shrink-0" />
+                  {weatherRegionLabel(regionId, granted)}
+                  <ChevronDown className="h-4 w-4" />
+                </button>
+              </div>
+              <p role="status" className="mt-6 flex items-center gap-2 pb-2 text-heading font-semibold">
+                <CloudOff className="h-6 w-6 shrink-0" aria-hidden />
+                {WEATHER_EMPTY_MESSAGE}
+              </p>
+            </div>
+          </section>
+        </div>
+        <WeatherRegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
+      </AppShell>
+    );
+  }
   const rainN = w.forecastBadges?.rain?.daysAhead;
   const rainIdx = typeof rainN === "number" && rainN >= 1 && rainN <= 3 ? rainN : -1;
   const firstRain = w.daily.find((d) => d.condition.includes("비"));
@@ -255,6 +288,11 @@ function WeatherDetailPage() {
       <WeatherRegionSheet open={regionOpen} onOpenChange={setRegionOpen} />
     </AppShell>
   );
+}
+
+/** 실제 한국 날짜 (예: 2026년 12월 1일 화요일) */
+function kstLongDate() {
+  return new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(new Date());
 }
 
 function Metric({

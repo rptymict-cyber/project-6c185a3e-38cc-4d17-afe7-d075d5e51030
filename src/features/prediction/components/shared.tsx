@@ -54,12 +54,12 @@ export function InlineBadge({ children, tone = "grey" }: { children: ReactNode; 
   );
 }
 
-/** 포장단위 원문을 표시하는 모든 영역 위에 붙이는 단위 안내 */
-export function SourceUnitNotice({ crop }: { crop: Pick<CropRow, "trade_unit" | "trade_unit_kg"> | null }) {
+/** 원문(리포트·추천 본문) 영역 위에 붙이는 간결한 단위 안내. 원문 숫자·포장단위는 바꾸지 않는다 */
+export function SourceUnitNotice({ crop, subject }: { crop: Pick<CropRow, "trade_unit" | "trade_unit_kg"> | null; subject?: string }) {
   return (
-    <p className="flex items-start gap-1.5 rounded-xl bg-[#FFF9DB] px-3 py-2 text-meta leading-snug text-[#7A5B00]">
-      <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      {sourceUnitNotice(crop)}
+    <p className="flex items-center gap-1 text-meta leading-snug text-[#6C757D]">
+      <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      {sourceUnitNotice(crop, subject)}
     </p>
   );
 }

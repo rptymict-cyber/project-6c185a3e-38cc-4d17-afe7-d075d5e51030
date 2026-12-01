@@ -1,9 +1,9 @@
-import { Calendar, ChevronDown, Store } from "lucide-react";
+import { Calendar, ChevronDown, CloudSun, Info, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CompareView } from "../data/screen";
 import type { PredictionRepository } from "../data/repository";
 import { formatKgPrice, formatSigned, formatWon, pricePerKg, totalAmount } from "../data/calc";
-import { md, mdDow } from "../data/dates";
+import { korMonthDay, md, mdDow } from "../data/dates";
 import { MarketWeatherLine } from "./MarketWeatherCard";
 import { InlineBadge } from "./shared";
 
@@ -13,7 +13,6 @@ export function PredictionCompareCards({
   compare,
   unitKg,
   quantityKg,
-  today,
   publishedDate,
   repo,
   onPickDate,
@@ -23,7 +22,6 @@ export function PredictionCompareCards({
   compare: CompareView;
   unitKg: number | null;
   quantityKg: number | null;
-  today: string;
   publishedDate: string | null;
   repo: PredictionRepository;
   onPickDate: () => void;
@@ -34,13 +32,24 @@ export function PredictionCompareCards({
   const { markets, dates, ranked, availability } = compare;
   const byId = new Map(markets.map((m) => [m.market.market_id, m]));
   const allowedCount = availability.allowed.length;
+  // 날짜·시장별 날씨 (있는 조합만 펼쳐 보기)
+  const weatherOf = new Map(ranked.cells.map((c) => [`${c.date}-${c.marketId}`, repo.getWeather(c.marketId, c.date, publishedDate)]));
+  const anyWeather = [...weatherOf.values()].some(Boolean);
+  // 시장별 예측 기준일이 같으면 섹션에 한 번만
+  const sharedBase = !compare.baseDatesDiffer ? (markets.find((m) => m.prediction)?.prediction?.prediction_base_date ?? null) : null;
 
   return (
     <section aria-label={title}>
       <div className="mb-1 flex flex-wrap items-end justify-between gap-x-2">
         <h2 className="whitespace-nowrap text-title font-bold text-foreground">{title}</h2>
-        <span className="whitespace-nowrap text-meta text-[#868E96]">30일 예측 기준 · 오늘 {md(today)}</span>
+        <span className="whitespace-nowrap text-meta text-[#6C757D]">
+          30일 예측{sharedBase ? ` · ${korMonthDay(sharedBase)} 기준` : ""}
+        </span>
       </div>
+      <p className="flex items-center gap-1 text-meta text-[#6C757D]">
+        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        선택한 날짜와 시장끼리 비교한 순위예요
+      </p>
 
       <div className="mt-2 grid grid-cols-2 gap-2">
         <PickerButton
@@ -77,28 +86,30 @@ export function PredictionCompareCards({
           {markets.every((m) => !m.prediction) ? "예측 정보를 준비하고 있어요. 비교할 수 있는 날짜가 없어요." : "오늘 이후 비교할 수 있는 예측 날짜가 없어요."}
         </p>
       ) : allowedCount < 2 ? (
-        <p className="mt-2 rounded-xl border border-[#FFE3BF] bg-[#FFF9F0] px-3 py-2.5 text-caption text-[#B35C00]">
+        <p className="mt-2 rounded-xl border border-[#FFE3BF] bg-[#FFF9F0] px-3 py-2.5 text-caption text-[#9A4A00]">
           선택 가능한 날짜가 {allowedCount}일뿐이라 두 날짜를 비교할 수 없어요.
         </p>
       ) : null}
 
       {ranked.diff != null ? (
-        <div
-          className="mt-2 flex items-center justify-between gap-2 rounded-2xl px-4 py-3 text-white"
-          style={{ background: "linear-gradient(135deg,#2E9E6B 0%,#1F7A50 100%)" }}
-        >
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-[#1F7A50] px-4 py-3 text-white">
           <div className="min-w-0 text-caption font-bold leading-snug">
-            높은 금액과 낮은 금액의 {totalLabel} 차이
-            <div className="text-meta font-medium opacity-90">
-              {isFarmer ? "출하량" : "매입량"} {quantityKg != null ? `${formatKgPrice(quantityKg)}kg` : "—"} 기준
-            </div>
+            비교 금액 차이
+            <div className="text-meta font-medium text-white">{quantityKg != null ? `${formatKgPrice(quantityKg)}kg 기준` : "수량 입력 필요"}</div>
           </div>
           <span className="shrink-0 text-subtitle font-black tabular-nums">{formatWon(ranked.diff)}</span>
         </div>
       ) : null}
 
       {compare.baseDatesDiffer ? (
-        <p className="mt-2 text-meta font-semibold text-[#B35C00]">시장별 예측 기준일이 달라요. 기준일이 달라 비교에 유의하세요.</p>
+        <p className="mt-2 text-meta font-semibold text-[#9A4A00]">시장별 예측 기준일이 달라요. 기준일이 달라 비교에 유의하세요.</p>
+      ) : null}
+
+      {dates.length > 0 && ranked.cells.length > 0 && !anyWeather ? (
+        <p className="mt-2 flex items-center gap-1 text-meta text-[#6C757D]">
+          <CloudSun className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          선택한 날짜의 날씨 정보가 없어요
+        </p>
       ) : null}
 
       <ul className="mt-2 space-y-2">
@@ -106,7 +117,7 @@ export function PredictionCompareCards({
           const m = byId.get(c.marketId)!;
           const base = m.latest ? totalAmount(m.latest.actual_avg_price, quantityKg, unitKg) : null;
           const vsBase = c.total != null && base != null ? c.total - base : null;
-          const weather = repo.getWeather(c.marketId, c.date, publishedDate);
+          const weather = weatherOf.get(`${c.date}-${c.marketId}`) ?? null;
           return (
             <li
               key={`${c.date}-${c.marketId}`}
@@ -119,33 +130,38 @@ export function PredictionCompareCards({
                   </div>
                   <div className="mt-0.5 text-meta text-[#6C757D]">
                     {c.state === "ok" ? `${formatKgPrice(pricePerKg(c.median, unitKg))}원/kg` : c.state === "closed" ? "휴장" : c.state === "noForecast" ? "예측 정보 없음" : "30일 예측 준비 중"}
-                    {m.prediction ? ` · 예측 기준일 ${md(m.prediction.prediction_base_date)}` : ""}
                   </div>
                 </div>
-                {c.best ? (
-                  <InlineBadge tone="green">비교 중 유리</InlineBadge>
-                ) : c.rank != null ? (
-                  <InlineBadge>{c.rank}위</InlineBadge>
-                ) : null}
+                {c.rank != null ? <InlineBadge tone={c.best ? "green" : "grey"}>비교 {c.rank}위</InlineBadge> : null}
               </div>
               <div className="mt-2 flex items-baseline justify-between gap-2">
                 <span className="text-meta text-[#495057]">{totalLabel}</span>
                 <span className="text-body-lg font-black tabular-nums text-foreground">{formatWon(c.total)}</span>
               </div>
-              <div className="mt-0.5 text-right text-meta tabular-nums text-[#868E96]">
+              <div className="mt-0.5 text-right text-meta tabular-nums text-[#6C757D]">
                 최근 거래일 기준 대비 {vsBase != null ? `${formatSigned(vsBase, 0)}원` : "—"}
               </div>
-              <div className="mt-2 rounded-xl bg-[#F8F9FA] px-3 py-2">
-                <MarketWeatherLine weather={weather} date={c.date} region={m.market.region_name} />
-              </div>
               {compare.baseDatesDiffer && m.prediction ? (
-                <p className="mt-1 text-meta text-[#B35C00]">기준일 {md(m.prediction.prediction_base_date)} · 기준일이 달라 비교에 유의하세요</p>
+                <p className="mt-1 text-meta text-[#9A4A00]">예측 기준일 {md(m.prediction.prediction_base_date)} · 기준일이 달라 비교에 유의하세요</p>
+              ) : null}
+              {weather ? (
+                <details className="group mt-2 rounded-xl bg-[#F8F9FA]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 text-meta font-bold text-[#495057] [&::-webkit-details-marker]:hidden">
+                    <span className="flex items-center gap-1">
+                      <CloudSun className="h-3.5 w-3.5" aria-hidden />
+                      날씨 보기
+                    </span>
+                    <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="px-3 pb-2.5">
+                    <MarketWeatherLine weather={weather} date={c.date} />
+                  </div>
+                </details>
               ) : null}
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-meta text-[#868E96]">비교 중 유리는 선택한 조합 사이의 비교 결과이며 AI 추천일과는 다른 의미예요.</p>
     </section>
   );
 }
@@ -158,7 +174,7 @@ function PickerButton({ icon, label, value, onClick, disabled }: { icon: React.R
       disabled={disabled}
       className="flex min-h-16 flex-col items-start gap-1 rounded-[12px] border border-[#E9ECEF] bg-white px-3 py-2.5 text-left active:bg-[#F8F9FA] disabled:opacity-50"
     >
-      <span className="flex items-center gap-1 text-meta font-semibold text-[#868E96]">
+      <span className="flex items-center gap-1 text-meta font-semibold text-[#6C757D]">
         {icon}
         <span className="truncate">{label}</span>
       </span>

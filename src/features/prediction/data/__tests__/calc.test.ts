@@ -251,9 +251,8 @@ describe("링크·단위 안내", () => {
   });
   it("거래단위 메타데이터가 없으면 원문 단위 확인 필요", () => {
     expect(sourceUnitNotice({ trade_unit: null, trade_unit_kg: 10 })).toBe("원문 단위 확인 필요");
-    expect(sourceUnitNotice({ trade_unit: "상자", trade_unit_kg: 10 })).toBe(
-      "원문 가격은 상자(10kg) 기준이며 상단 kg 환산값과 단위가 다를 수 있어요",
-    );
+    expect(sourceUnitNotice({ trade_unit: "상자", trade_unit_kg: 10 })).toBe("리포트 가격은 10kg 상자 기준이에요");
+    expect(sourceUnitNotice({ trade_unit: "그물망", trade_unit_kg: 10 }, "추천 내용")).toBe("추천 내용 가격은 10kg 그물망 기준이에요");
   });
 });
 

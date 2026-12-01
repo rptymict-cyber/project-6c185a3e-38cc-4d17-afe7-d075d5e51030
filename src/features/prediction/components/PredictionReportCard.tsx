@@ -23,16 +23,17 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
     );
   }
   const { report, owner, isPrevious } = lookup;
-  const written = kstFull(report.updated_at ?? report.created_at);
+  // 작성일과 수정일이 같으면 작성일만
+  const edited = report.updated_at && report.updated_at !== report.created_at ? kstFull(report.updated_at) : null;
   return (
     <div className="rounded-2xl border border-[#E9ECEF] bg-white p-4">
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-body font-bold text-foreground">가격 전망 리포트</span>
         {isPrevious ? <InlineBadge tone="amber">이전 기준 리포트</InlineBadge> : null}
       </div>
-      <div className="mt-0.5 text-meta text-[#868E96]">
+      <div className="mt-0.5 text-meta text-[#6C757D]">
         작성 {kstFull(report.created_at) ?? "—"}
-        {report.updated_at ? ` · 수정 ${written}` : ""}
+        {edited ? ` · 수정 ${edited}` : ""}
       </div>
       {isPrevious ? (
         <p className="mt-2 rounded-lg bg-[#FFF9F0] px-2.5 py-1.5 text-meta leading-snug text-[#B35C00]">
@@ -45,7 +46,8 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
           <div className="mt-2">
             <SourceUnitNotice crop={crop} />
           </div>
-          <p className="mt-2 whitespace-pre-line text-caption leading-relaxed text-[#343A40]">{report.report_summary}</p>
+          {/* 미리보기는 두세 줄만 보이고 전체 원문은 상세 리포트에서 읽는다 (원문 텍스트는 자르거나 바꾸지 않음) */}
+          <p className="mt-1.5 line-clamp-3 whitespace-pre-line text-caption leading-relaxed text-[#343A40]">{report.report_summary}</p>
         </>
       ) : null}
       <Link
@@ -59,7 +61,7 @@ export function PredictionReportCard({ lookup, crop }: { lookup: ReportLookup | 
   );
 }
 
-/** AI가 참고한 자료: referenced_article_ids → article 가변 목록 (원본 순서, 50개씩 더보기) */
+/** 참고한 보고서: referenced_article_ids → article 가변 목록 (원본 순서, 50개씩 더보기) */
 export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: PredictionRepository }) {
   const key = ids ? ids.join("|") : "";
   const first = useMemo(
@@ -77,12 +79,12 @@ export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: 
   };
   return (
     <div className="rounded-2xl border border-[#E9ECEF] bg-white p-4">
-      <div className="text-body font-bold text-foreground">AI가 참고한 자료</div>
+      <div className="text-body font-bold text-foreground">참고한 보고서</div>
       {!ids || ids.length === 0 || !cur ? (
-        <p className="mt-1 text-caption text-[#6C757D]">등록된 참고자료가 없어요</p>
+        <p className="mt-1 text-caption text-[#6C757D]">등록된 참고 보고서가 없어요</p>
       ) : (
         <>
-          <ul className="mt-2 space-y-2.5" aria-label="AI가 참고한 자료 목록">
+          <ul className="mt-2 space-y-2.5" aria-label="참고한 보고서 목록">
             {cur.items.map(({ id, article: a }, i) => {
               if (!a) return null;
               const url = safeExternalUrl(a.article_url);
@@ -106,7 +108,7 @@ export function ReferencedArticles({ ids, repo }: { ids: string[] | null; repo: 
             })}
           </ul>
           {cur.hasMore ? <LoadMoreButton onClick={loadMore} /> : null}
-          {first && first.missingTotal > 0 ? <p className="mt-2 text-meta text-[#B35C00]">일부 참고자료 정보를 확인할 수 없어요</p> : null}
+          {first && first.missingTotal > 0 ? <p className="mt-2 text-meta text-[#B35C00]">일부 보고서 정보를 확인할 수 없어요</p> : null}
         </>
       )}
     </div>

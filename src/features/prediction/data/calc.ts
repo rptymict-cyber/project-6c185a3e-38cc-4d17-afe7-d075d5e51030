@@ -506,8 +506,11 @@ export function safeInternalReturn(ret: unknown, allowedPrefix = "/prediction"):
 }
 
 /** 원문 단위 안내 */
-export function sourceUnitNotice(crop: Pick<CropRow, "trade_unit" | "trade_unit_kg"> | null | undefined): string {
+export function sourceUnitNotice(
+  crop: Pick<CropRow, "trade_unit" | "trade_unit_kg"> | null | undefined,
+  subject = "리포트",
+): string {
   const kg = validUnitKg(crop ?? null);
   if (!crop?.trade_unit || kg == null) return "원문 단위 확인 필요";
-  return `원문 가격은 ${crop.trade_unit}(${kg}kg) 기준이며 상단 kg 환산값과 단위가 다를 수 있어요`;
+  return `${subject} 가격은 ${kg}kg ${crop.trade_unit} 기준이에요`;
 }

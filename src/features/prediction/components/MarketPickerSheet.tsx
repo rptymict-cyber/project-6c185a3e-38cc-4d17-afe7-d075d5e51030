@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { PredictionSheetFrame, SheetPrimaryButton } from "./PredictionSheetFrame";
 import type { MarketOption } from "../data/repository";
 
-/** 선택 품목의 crop_market 시장 (market.display_order). 예측 미지원은 선택 제한 */
+/** 선택 품목의 crop_market 시장 (market.display_order). 예측 미지원은 선택 제한. 행 선택은 draft만, "적용"에서 저장·닫기, 닫기/취소는 원래 값 유지 */
 export function MarketPickerSheet({
   open,
   onOpenChange,
@@ -33,7 +33,7 @@ export function MarketPickerSheet({
       title="도매시장 선택"
       footer={
         <SheetPrimaryButton disabled={!draftOk} onClick={() => draft && onChange(draft)}>
-          적용하기
+          적용
         </SheetPrimaryButton>
       }
     >

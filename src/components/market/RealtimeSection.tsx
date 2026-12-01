@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { getLiveTrades, type LiveTrade } from "@/lib/services/live-prices";
+import { getLiveTrades, LIVE_TRADES_EMPTY_MESSAGE, type LiveTrade } from "@/lib/services/live-prices";
 import { LiveTradeRowItem } from "./LivePriceRow";
 
 /**
@@ -14,6 +14,14 @@ export function RealtimeSection({
   limit: number;
 }) {
   const { rows } = useMemo(() => getLiveTrades({ limit }), [limit]);
+
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-[10px] bg-[#FAFBFA] px-3 py-6 text-center text-body text-muted-foreground" role="status">
+        {LIVE_TRADES_EMPTY_MESSAGE}
+      </p>
+    );
+  }
 
   return (
     <div>

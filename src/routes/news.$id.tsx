@@ -73,8 +73,6 @@ function NewsDetailPage() {
               <dd className="font-semibold">{item.article_source ?? "—"}</dd>
               <dt className="text-[#868E96]">발행일</dt>
               <dd className="font-semibold">{dotDate(item.published_date)}</dd>
-              <dt className="text-[#868E96]">발행 주기</dt>
-              <dd className="font-semibold">{articleTypeLabel(item.article_type)}</dd>
               {crops.length ? (
                 <>
                   <dt className="text-[#868E96]">관련 품목</dt>

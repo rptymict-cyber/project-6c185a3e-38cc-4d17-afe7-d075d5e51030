@@ -4,7 +4,7 @@ import { ChevronDown, Sprout, Store } from "lucide-react";
 import { applyMarketSelection } from "@/lib/goto-market";
 import { AppShell } from "@/components/app-shell";
 import { AppHeader } from "@/components/app-header";
-import { getLiveTrades, type LiveTrade } from "@/lib/services/live-prices";
+import { getLiveTrades, LIVE_TRADES_EMPTY_MESSAGE, type LiveTrade } from "@/lib/services/live-prices";
 import { LiveTradeRowItem } from "@/components/market/LivePriceRow";
 import { MarketSheet } from "@/components/market-v2/MarketSheet";
 import { LoadMoreButton, LIST_PAGE_SIZE } from "@/components/common/LoadMoreButton";
@@ -127,16 +127,13 @@ function LivePage() {
           </ul>
           {rows.length === 0 ? (
             <p className="px-3 py-8 text-center text-body text-muted-foreground">
-              선택한 조건의 최근 거래가 없습니다.
+              {LIVE_TRADES_EMPTY_MESSAGE}
             </p>
           ) : null}
         </div>
         {rows.length < total && (
           <LoadMoreButton onClick={() => setOffset((o) => o + PAGE_SIZE)} />
         )}
-        <p className="mt-4 text-center text-meta text-muted-foreground">
-          거래 시각과 정렬은 서버 기준입니다. 클라이언트에서 순서를 바꾸지 않습니다.
-        </p>
       </div>
 
       <MarketSheet

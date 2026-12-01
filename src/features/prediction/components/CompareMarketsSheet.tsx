@@ -6,7 +6,7 @@ import type { MarketOption } from "../data/repository";
 
 const MAX = 2;
 
-/** 비교할 도매시장 (지원 시장 1~2곳) */
+/** 비교할 도매시장 (지원 시장 1~2곳). 행 선택은 draft만 바꾸고 "적용"에서 저장, "현재 시장으로"는 상단 시장 비교로 되돌린다 */
 export function CompareMarketsSheet({
   open,
   onOpenChange,
@@ -48,21 +48,21 @@ export function CompareMarketsSheet({
             onClick={() => onChange([])}
             className="grid h-12 place-items-center rounded-xl border border-[#DEE2E6] bg-white text-body font-bold text-[#495057] active:bg-[#F8F9FA]"
           >
-            선택 안 함
+            현재 시장으로
           </button>
           <button
             type="button"
             onClick={() => onChange(draft)}
             className="grid h-12 place-items-center rounded-xl bg-[#3A8A3A] text-body font-bold text-white active:bg-[#2F6F2F]"
           >
-            확인
+            적용
           </button>
         </div>
       }
     >
       <div className="px-4 py-3">
         <p className={cn("mb-2 text-meta", limitHit ? "font-bold text-[#E8590C]" : "text-[#868E96]")} role={limitHit ? "alert" : undefined}>
-          최대 2곳까지 선택할 수 있어요. 선택 안 함이면 상단 시장으로 비교해요.
+          최대 2곳을 비교할 수 있어요
         </p>
         <ul className="divide-y divide-[#F1F3F5] overflow-hidden rounded-xl border border-[#E9ECEF] bg-white">
           {options.map(({ market, supported }) => {

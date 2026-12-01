@@ -24,19 +24,19 @@ export function PredictionRangeDetailSheet({
   const rows =
     day.kind === "forecast" && day.p50
       ? [
-          { key: "hi", title: "구간 상한", raw: day.p50[1], strong: false },
-          { key: "mid", title: "중앙 예상가", raw: day.median, strong: true },
-          { key: "lo", title: "구간 하한", raw: day.p50[0], strong: false },
+          { key: "hi", title: "상한", raw: day.p50[1], strong: false },
+          { key: "mid", title: "예상 시세", raw: day.median, strong: true },
+          { key: "lo", title: "하한", raw: day.p50[0], strong: false },
         ]
       : day.kind === "forecast"
-        ? [{ key: "mid", title: "중앙 예상가", raw: day.median, strong: true }]
+        ? [{ key: "mid", title: "예상 시세", raw: day.median, strong: true }]
         : [];
 
   return (
     <PredictionSheetFrame
       open={open}
       onOpenChange={onOpenChange}
-      title="50% 예측 범위"
+      title="예측 범위"
       footer={<SheetPrimaryButton onClick={() => onOpenChange(false)}>확인</SheetPrimaryButton>}
     >
       <div className="px-4 pb-4 pt-3.5">
@@ -45,12 +45,12 @@ export function PredictionRangeDetailSheet({
             {mdDow(date)} 기준
           </span>
         ) : null}
-        <p className="mt-2 text-meta leading-[1.55] text-[#495057]">AI가 추정한 가격 구간이며 실제 가격과 다를 수 있어요.</p>
+        <p className="mt-2 text-meta leading-[1.55] text-[#495057]">예측 범위는 AI가 추정한 50% 가격 구간(하한~상한)이에요. 가격은 원/kg 기준이며 실제 가격과 다를 수 있어요.</p>
 
         {day.kind === "closed" ? (
-          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">휴장 — 이 날은 예측 가격과 범위가 없어요.</p>
+          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">휴장일이라 예측 가격과 범위가 없어요.</p>
         ) : day.kind !== "forecast" ? (
-          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">예측 정보 없음</p>
+          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-2.5 text-caption text-[#495057]">이 날짜의 예측 정보가 없어요</p>
         ) : (
           <>
             <div className="mt-3 space-y-2">

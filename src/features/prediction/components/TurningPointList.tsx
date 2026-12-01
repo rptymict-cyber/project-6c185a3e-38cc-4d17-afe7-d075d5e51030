@@ -12,7 +12,8 @@ import { mdDow } from "../data/dates";
 export function TurningPointList({ points }: { points: TurningPoint[] }) {
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(LIST_PAGE_SIZE);
-  if (!points.length) return <p className="mt-2 text-meta text-[#868E96]">이 기간에 제공된 전환점이 없어요.</p>;
+  // 전환점이 0개면 영역 전체를 숨긴다 (데이터 없음 상태와 혼동하지 않도록 안내 문구도 두지 않음)
+  if (!points.length) return null;
   const visible = points.slice(0, shown);
   return (
     <div className="mt-2 rounded-xl border border-[#E9ECEF] bg-white">

@@ -394,7 +394,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       y = yOf(kg(r.actual)!);
       lines.push(
         <div key="a" className="mt-0.5">
-          실제 평균가 <b className="tabular-nums">{formatKgPrice(kg(r.actual))}</b>원/kg
+          <TipRow label="실제 시세" value={`${formatKgPrice(kg(r.actual))}원/kg`} strong />
         </div>,
         <div key="av" className="text-white/80">
           거래량 {r.volumeKg == null ? "정보 없음" : `${r.volumeKg.toLocaleString("ko-KR")}kg`}
@@ -402,14 +402,15 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       );
     } else {
       y = yOf(kg(r.median)!);
-      if (r.p50) lines.push(<div key="h" className="mt-0.5 tabular-nums">구간 상한 {formatKgPrice(kg(r.p50[1]))}원/kg</div>);
-      lines.push(<div key="m" className="tabular-nums font-bold">중앙 예상가 {formatKgPrice(kg(r.median))}원/kg</div>);
-      if (r.p50) lines.push(<div key="l" className="tabular-nums">구간 하한 {formatKgPrice(kg(r.p50[0]))}원/kg</div>);
+      if (r.p50) lines.push(<TipRow key="h" label="상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} />);
+      lines.push(<TipRow key="m" label="예상 시세" value={`${formatKgPrice(kg(r.median))}원/kg`} strong />);
+      if (r.p50) lines.push(<TipRow key="l" label="하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} />);
       else lines.push(<div key="nr" className="text-white/75">범위 정보 없음</div>);
     }
     if (t) lines.push(<div key="t" className="mt-0.5 font-bold text-[#F5D565]">전환점 · {t.type ? TURNING_LABEL[t.type] : "유형 미제공"}</div>);
     if (r.date === recommendedDate) lines.push(<div key="r" className="mt-0.5 font-bold text-[#A6F0CB]">추천일</div>);
-    const bw = 172;
+    // 좁은 폭에서도 "2,992.7원/kg"가 숫자·단위 사이에서 줄바꿈되지 않도록 행은 nowrap, 폭은 차트 안에서 최대 200
+    const bw = Math.max(150, Math.min(200, width - 4));
     const left = clamp(x - bw / 2, 2, width - bw - 2);
     return (
       <div
@@ -572,15 +573,24 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
-        <Legend kind="solid" color={ACTUAL} label="실제 평균가" />
-        <Legend kind="dash" color={PRED} label="중앙 예상가" />
-        <Legend kind="bar" color={BAND_FILL} label="50% 예측 범위" />
+        <Legend kind="solid" color={ACTUAL} label="실제 시세" />
+        <Legend kind="dash" color={PRED} label="예상 시세" />
+        <Legend kind="bar" color={BAND_FILL} label="예측 범위" />
         <Legend kind="bar" color={VOL_FILL} label="거래량(과거)" />
         <Legend kind="bar" color={CLOSED_FILL} label="휴장" />
         {turning.length ? <Legend kind="dot" color={TURN} label="전환점" /> : null}
         {recommendedDate ? <Legend kind="diamond" color={REC} label="추천일" /> : null}
       </div>
-      <p className="mt-1.5 text-meta leading-snug text-[#6C757D]">50% 예측 범위: AI가 추정한 가격 구간이며 실제 가격과 다를 수 있어요.</p>
+      <p className="mt-1.5 text-meta leading-snug text-[#6C757D]">예측 범위는 AI가 추정한 50% 가격 구간(하한~상한)이에요. 가격은 원/kg 기준이며 실제 가격과 다를 수 있어요.</p>
+    </div>
+  );
+}
+
+function TipRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={"mt-0.5 flex items-baseline justify-between gap-2 whitespace-nowrap tabular-nums" + (strong ? " font-bold" : "")}>
+      <span className="text-white/85">{label}</span>
+      <span>{value}</span>
     </div>
   );
 }

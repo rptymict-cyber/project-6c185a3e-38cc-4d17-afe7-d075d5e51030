@@ -146,7 +146,9 @@ export function RecommendationSheetRoute() {
   const screen = usePredictionScreen();
   const rec = screen.recommendation;
   const content = rec?.recommendation_content;
-  const title = usePredictionView((s) => (s.viewpoint === "farmer" ? "AI 출하 추천 근거" : "AI 매입 추천 근거"));
+  const title = usePredictionView((s) => (s.viewpoint === "farmer" ? "AI 출하 추천 내용" : "AI 매입 추천 내용"));
+  const summary = rec?.recommendation_summary?.trim() ?? "";
+  const edited = rec?.updated_at && rec.updated_at !== rec.created_at ? kstFull(rec.updated_at) : null;
   return (
     <PredictionSheetFrame open={open} onOpenChange={onOpenChange} title={title} footer={<SheetPrimaryButton onClick={close}>확인</SheetPrimaryButton>}>
       <div className="px-4 pb-4 pt-3">
@@ -154,21 +156,23 @@ export function RecommendationSheetRoute() {
           <p className="text-meta text-[#868E96]">
             {rec.recommended_date ? `추천일 ${korMonthDay(rec.recommended_date)}` : "추천일 없음"}
             {rec.created_at ? ` · 작성 ${kstFull(rec.created_at)}` : ""}
-            {rec.updated_at ? ` · 수정 ${kstFull(rec.updated_at)}` : ""}
+            {edited ? ` · 수정 ${edited}` : ""}
           </p>
         ) : null}
+        {summary || content ? (
+          <div className="mt-2">
+            <SourceUnitNotice crop={screen.crop} subject="추천 내용" />
+          </div>
+        ) : null}
+        {/* 제공된 추천 요약·본문 원문 그대로 (앱에서 문장을 새로 만들거나 고치지 않음) */}
+        {summary ? <p className="mt-2 whitespace-pre-line rounded-xl bg-[#F3FAF6] px-3 py-2.5 text-caption font-semibold leading-relaxed text-[#1F5C3B]">{summary}</p> : null}
         {content ? (
-          <>
-            <div className="mt-2">
-              <SourceUnitNotice crop={screen.crop} />
-            </div>
-            <div className="mt-2">
-              <MarkdownView source={content} />
-            </div>
-          </>
-        ) : (
-          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-3 text-caption text-[#495057]">추천 근거 준비 중</p>
-        )}
+          <div className="mt-2">
+            <MarkdownView source={content} />
+          </div>
+        ) : !summary ? (
+          <p className="mt-3 rounded-xl bg-[#F8F9FA] px-3 py-3 text-caption text-[#495057]">추천 내용을 준비하고 있어요</p>
+        ) : null}
       </div>
     </PredictionSheetFrame>
   );

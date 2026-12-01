@@ -340,3 +340,28 @@ export function getWeatherForDate(dateIso: string): DateWeather {
   };
 }
 
+
+/* -------------------------------------------------------------------------
+ * 활성 날씨 소스
+ *
+ * 홈 날씨 카드·/weather 상세는 실제 연동된 날씨 응답만 표시한다.
+ * 현재 이 앱에는 지역/현재 위치 날씨 응답을 주는 소스가 연결되어 있지 않다
+ * (틸다 JSON의 market_weather는 도매시장 소재지 날씨라 농장·현재 위치 날씨로 쓰지 않는다).
+ * 위의 고정 값은 화면 구조 보존용이며 화면에는 렌더하지 않는다.
+ * 실제 소스 연결 시 WEATHER_SOURCE_CONNECTED와 getConnectedWeather만 교체한다.
+ * ---------------------------------------------------------------------- */
+export const WEATHER_SOURCE_CONNECTED = false;
+
+export function getConnectedWeather(regionId: string | null, granted: boolean | null): Weather | null {
+  if (!WEATHER_SOURCE_CONNECTED) return null;
+  if (regionId) return getWeatherForRegion(regionId);
+  return granted === true ? MOCK_WEATHER : DEFAULT_REGION_WEATHER;
+}
+
+/** 날씨 응답이 없을 때도 지역 선택 버튼에 보여줄 지역명 */
+export function weatherRegionLabel(regionId: string | null, granted: boolean | null): string {
+  if (regionId) return getRegionById(regionId)?.name ?? "지역 선택";
+  return granted === true ? "현재 위치" : "서울";
+}
+
+export const WEATHER_EMPTY_MESSAGE = "날씨 정보가 없어요";

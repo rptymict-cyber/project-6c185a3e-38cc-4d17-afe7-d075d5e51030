@@ -5,77 +5,70 @@ import { cn } from "@/lib/utils";
 import { CropIcon } from "@/components/crop-icon";
 import { repository, useTildaData } from "@/features/prediction/data/source";
 import { formatKgPrice, homeWeightedAverage, validUnitKg, type HomeAverage } from "@/features/prediction/data/calc";
-import { kstShort, md } from "@/features/prediction/data/dates";
+import { korMonthDay } from "@/features/prediction/data/dates";
+
+/** 직전 거래일 대비 등락: 부호만 쓰고 화살표는 쓰지 않는다 (중복 표기 방지) */
+export function homeChangeText(pct: number): string {
+  const abs = Math.abs(pct).toFixed(1);
+  if (abs === "0.0") return "직전 거래일 대비 0.0%";
+  return `직전 거래일 대비 ${pct > 0 ? "+" : "−"}${abs}%`;
+}
 
 function ChangeBadge({ avg }: { avg: HomeAverage }) {
-  if (avg.status !== "ok" || avg.pct == null) {
-    return (
-      <span className="inline-flex whitespace-nowrap rounded-[6px] bg-[#F1F3F5] px-1.5 py-[2px] text-meta font-semibold text-[#868E96]">
-        등락 — · 비교 기준 부족
-      </span>
-    );
-  }
-  const up = avg.pct > 0;
-  const down = avg.pct < 0;
+  if (avg.status !== "ok" || avg.pct == null) return null;
+  const flat = Math.abs(avg.pct).toFixed(1) === "0.0";
+  const up = !flat && avg.pct > 0;
+  const down = !flat && avg.pct < 0;
   return (
     <span
       className={cn(
         "inline-flex whitespace-nowrap rounded-[6px] px-1.5 py-[2px] text-meta font-semibold tabular-nums",
-        up ? "bg-[#FDECEC] text-[#E03B3B]" : down ? "bg-[#EAF0FE] text-[#2563EB]" : "bg-[#F1F3F5] text-[#495057]",
+        up ? "bg-[#FDECEC] text-[#C92A2A]" : down ? "bg-[#EAF0FE] text-[#1D4ED8]" : "bg-[#F1F3F5] text-[#495057]",
       )}
     >
-      {md(avg.prevDate!)} 대비 {up ? "▲" : down ? "▼" : ""}
-      {up ? "+" : down ? "-" : ""}
-      {Math.abs(avg.pct).toFixed(1)}%
+      {homeChangeText(avg.pct)}
     </span>
   );
 }
 
-/** 홈 AI 시세 예측: 품목별 선정 시장 거래량 가중평균(원/kg). 이번 UI 구현 기준 산식 */
+/**
+ * 홈 AI 시세 예측: 품목별 선정 시장 거래량 가중평균(원/kg).
+ * 집계 시장 수(included/total)와 가중평균 계산은 내부에 보존하고 화면에는 노출하지 않는다.
+ */
 export function PredictableCropCards() {
   const { status, version } = useTildaData();
   const data = useMemo(() => {
     if (status !== "ready") return null;
-    const release = repository.getPublishedRelease();
-    const published = release?.release_date ?? null;
-    const crops = repository.listCrops().map((crop) => {
+    const published = repository.getPublishedRelease()?.release_date ?? null;
+    return repository.listCrops().map((crop) => {
       const markets = repository.listMarketsForCrop(crop.crop_id).map((o) => ({
         marketId: o.market.market_id,
         rows: repository.getActualPrices(o.cropMarket.crop_market_id, published),
       }));
       return { crop, avg: homeWeightedAverage(validUnitKg(crop), markets) };
     });
-    return { release, crops, latest: repository.getLatestRelease() };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, version]);
 
   return (
     <section className="mt-5 px-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <h3 className="text-title font-bold text-[#111827]">AI 시세 예측</h3>
-          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-meta font-bold text-primary">Beta</span>
-        </div>
+        <h3 className="text-title font-bold text-[#111827]">AI 시세 예측</h3>
         <Link to="/prediction" className="flex h-11 shrink-0 items-center gap-0.5 pl-2 text-body font-medium text-[#4B5563]">
           더보기
           <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>
-      <p className="-mt-1 text-body text-[#6B7280]">
-        {data ? `${data.crops.length}개 품목의 선정 시장 평균가와 AI 전망을 확인해보세요` : "품목별 선정 시장 평균가와 AI 전망을 확인해보세요"}
-      </p>
-      <p className="mt-1 text-meta text-[#868E96]">
-        선정 시장 평균 · 원/kg
-        {data?.release ? ` · AI 데이터 기준 ${md(data.release.release_date)}${data.release.completed_at ? ` ${kstShort(data.release.completed_at)?.split(" ")[1]} 적재` : ""}` : ""}
-      </p>
+      <p className="-mt-1 text-body text-[#6B7280]">품목별 평균 시세와 AI 전망을 확인해보세요</p>
+      <p className="mt-1 text-meta text-[#868E96]">주요 도매시장의 거래 가격을 종합한 평균 시세예요</p>
 
       <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
         {status === "error" ? (
-          <p className="py-6 text-meta text-[#868E96]">평균가를 불러오지 못했어요.</p>
+          <p className="py-6 text-meta text-[#868E96]">평균 시세를 불러오지 못했어요.</p>
         ) : !data ? (
           Array.from({ length: 5 }, (_, i) => <div key={i} className="h-[168px] w-[124px] shrink-0 animate-pulse rounded-[10px] bg-[#F1F3F5]" />)
         ) : (
-          data.crops.map(({ crop, avg }) => (
+          data.map(({ crop, avg }) => (
             <Link
               key={crop.crop_id}
               to="/prediction"
@@ -91,11 +84,11 @@ export function PredictableCropCards() {
                     <span className="text-meta font-bold">원/kg</span>
                   </div>
                 ) : (
-                  <div className="text-caption font-bold text-[#868E96]">평균가 준비 중</div>
+                  <div className="text-caption font-bold text-[#868E96]">평균 시세가 없어요</div>
                 )}
-                <div className="mt-1 whitespace-nowrap text-meta font-medium leading-tight text-[#6B7280]">
-                  {avg.included}/{avg.total}개 시장{avg.date ? ` · ${md(avg.date)} 기준` : ""}
-                </div>
+                {avg.date ? (
+                  <div className="mt-1 whitespace-nowrap text-meta font-medium leading-tight text-[#6B7280]">{korMonthDay(avg.date)} 거래 기준</div>
+                ) : null}
               </div>
               <div className="mt-auto w-full whitespace-nowrap pt-3">
                 <ChangeBadge avg={avg} />

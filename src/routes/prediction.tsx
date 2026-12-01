@@ -9,7 +9,6 @@ import { PredictionCompareCards } from "@/features/prediction/components/Predict
 import { PredictionConditionGrid } from "@/features/prediction/components/PredictionConditionGrid";
 import { PredictionInsightCard } from "@/features/prediction/components/PredictionInsightCard";
 import { PredictionScenarioCards } from "@/features/prediction/components/PredictionScenarioCards";
-import { PredictionBasisPanel } from "@/features/prediction/components/PredictionBasisPanel";
 import { SelectedDayCard } from "@/features/prediction/components/SelectedDayCard";
 import { TurningPointList } from "@/features/prediction/components/TurningPointList";
 import { MarketWeatherCard } from "@/features/prediction/components/MarketWeatherCard";
@@ -20,7 +19,7 @@ import { applyCropSelection, useOpenSheet, usePredictionScreen } from "@/feature
 import { loadTilda, repository } from "@/features/prediction/data/source";
 import { resolveCropId, resolveMarketId } from "@/features/prediction/data/migrate";
 import { formatKgPrice, predictionEndDate } from "@/features/prediction/data/calc";
-import { addDays, md } from "@/features/prediction/data/dates";
+import { addDays, korMonthDay } from "@/features/prediction/data/dates";
 import { HORIZONS, type Horizon } from "@/features/prediction/data/contract";
 
 interface PredictionSearch {
@@ -137,7 +136,10 @@ function PredictionPage() {
           onQuantityClick={() => openSheet("/prediction/sheet/quantity")}
         />
 
-        {screen.dataStatus === "ready" ? <PredictionBasisPanel screen={screen} /> : null}
+        {/* 조건 아래에는 실제 prediction_base_date 한 줄만 (공개·적재 정보, 실제가·등락은 내부 로직으로만 유지) */}
+        {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
+          <p className="mt-2 px-1 text-meta font-semibold text-[#495057]">{korMonthDay(prediction.prediction_base_date)} 기준 예측</p>
+        ) : null}
 
         {screen.dataStatus !== "ready" ? (
           screen.dataStatus === "error" ? (
@@ -193,7 +195,7 @@ function PredictionPage() {
                   horizon={store.horizon}
                   unitKg={unitKg}
                   quantityKg={store.quantityKg}
-                  hasContent={!!screen.recommendation?.recommendation_content}
+                  hasContent={!!(screen.recommendation?.recommendation_content || screen.recommendation?.recommendation_summary?.trim())}
                   onOpenRationale={() => openSheet("/prediction/sheet/recommendation")}
                   onOpenMarket={() => {
                     // 일반 시세 메뉴로 이동 (그 메뉴의 별도 품종/등급은 복사하지 않음)
@@ -205,25 +207,8 @@ function PredictionPage() {
               </div>
             </SectionBoundary>
 
-            <SectionBoundary name="선택일 예상가">
-              <SelectedDayCard
-                date={screen.selectedDate}
-                day={screen.selectedDay}
-                isRecommended={!!recDate && recDate === screen.selectedDate}
-                isFarmer={isFarmer}
-                unitKg={unitKg}
-                quantityKg={store.quantityKg}
-                reflected={screen.reflected}
-                reflectedDate={prediction.actual_price_last_date}
-                latest={screen.latestChange.latest}
-                onOpenRange={() => screen.selectedDate && openSheet("/prediction/sheet/range", { date: screen.selectedDate })}
-              />
-            </SectionBoundary>
-
-            <section className="mt-4">
-              <SectionTitle right={<span className="text-meta text-[#868E96]">예측 기준일 {md(prediction.prediction_base_date)}</span>}>
-                가격 예측 차트
-              </SectionTitle>
+            <section className="mt-5">
+              <SectionTitle>가격 예측 차트</SectionTitle>
               <SectionBoundary name="가격 예측 차트">
                 <div className="rounded-2xl border border-[#E9ECEF] bg-white p-3">
                   <PredictionChart
@@ -237,17 +222,28 @@ function PredictionPage() {
                     resetKey={`${prediction.prediction_id}:${market?.market_id ?? ""}:${store.horizon}`}
                   />
                 </div>
+                <SelectedDayCard
+                  date={screen.selectedDate}
+                  day={screen.selectedDay}
+                  isRecommended={!!recDate && recDate === screen.selectedDate}
+                  recommendationShowsPrice={screen.recState.kind === "ok" && !screen.recState.past}
+                  isFarmer={isFarmer}
+                  unitKg={unitKg}
+                  quantityKg={store.quantityKg}
+                  reflected={screen.reflected}
+                  reflectedDate={prediction.actual_price_last_date}
+                  onOpenRange={() => screen.selectedDate && openSheet("/prediction/sheet/range", { date: screen.selectedDate })}
+                />
                 <TurningPointList key={`${prediction.prediction_id}:${store.horizon}`} points={screen.turning} />
-                <div className="mt-3">
+                <div className="mt-4">
                   <PredictionScenarioCards
                     summary={screen.summary}
                     remaining={screen.remaining}
                     unitKg={unitKg}
-                    horizon={prediction.prediction_horizon}
                     rangeStart={addDays(prediction.prediction_base_date, 1)}
                     rangeEnd={predictionEndDate(prediction)}
+                    hasClosedDays={prediction.daily_predictions.some((d) => d.is_market_closed)}
                     ended={screen.predictionEnded}
-                    today={screen.today}
                   />
                 </div>
               </SectionBoundary>
@@ -263,7 +259,6 @@ function PredictionPage() {
                 compare={screen.compare}
                 unitKg={unitKg}
                 quantityKg={store.quantityKg}
-                today={screen.today}
                 publishedDate={screen.release?.release_date ?? null}
                 repo={repository}
                 onPickDate={() => openSheet("/prediction/sheet/compare-dates")}
@@ -274,23 +269,27 @@ function PredictionPage() {
         ) : null}
 
         {screen.dataStatus === "ready" && comboState === "ready" && prediction ? (
-          <section className="mt-5 space-y-2">
-            <SectionTitle>예측 근거</SectionTitle>
+          <>
+          <section className="mt-5">
+            <SectionTitle>시장 날씨</SectionTitle>
             <SectionBoundary name="시장 날씨">
               <MarketWeatherCard
                 weather={repository.getWeather(market?.market_id, screen.selectedDate, screen.release?.release_date ?? null)}
                 date={screen.selectedDate}
-                region={market?.region_name ?? null}
                 marketName={market?.market_name ?? null}
               />
             </SectionBoundary>
+          </section>
+          <section className="mt-5 space-y-2">
+            <SectionTitle>예측 근거</SectionTitle>
             <SectionBoundary name="가격 전망 리포트">
               <PredictionReportCard lookup={screen.report} crop={crop} />
             </SectionBoundary>
-            <SectionBoundary name="참고 자료">
+            <SectionBoundary name="참고한 보고서">
               <ReferencedArticles ids={screen.report?.report.referenced_article_ids ?? null} repo={repository} />
             </SectionBoundary>
           </section>
+          </>
         ) : null}
 
         <p className="mt-5 px-2 text-center text-meta leading-snug text-[#868E96]">
