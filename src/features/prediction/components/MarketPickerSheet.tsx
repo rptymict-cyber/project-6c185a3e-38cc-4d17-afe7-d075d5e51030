@@ -6,7 +6,7 @@ import type { MarketPredictionStatus } from "../data/marketStatus";
 
 /**
  * 선택 품목의 crop_market 시장 (market.display_order). 미지원 시장도 숨기지 않고 "예측 미지원" 칩과 함께 선택 불가로 표시.
- * 지원이지만 해당 기간 예측이 없으면 "예측 정보 없음" 칩(선택 가능, 공개 예정 의미 없음). 행 선택은 draft만, "적용"에서 저장·닫기, 닫기/취소는 원래 값 유지
+ * 지원이지만 해당 기간 예측이 없으면 "예측 준비 중" 칩(선택 가능). 사용자가 2026-12-01 유지 결정. 행 선택은 draft만, "적용"에서 저장·닫기, 닫기/취소는 원래 값 유지
  */
 export function MarketPickerSheet({
   open,
@@ -64,7 +64,7 @@ export function MarketPickerSheet({
                   status === "unsupported" ? (
                     <SheetOptionBadge>예측 미지원</SheetOptionBadge>
                   ) : status === "preparing" ? (
-                    <SheetOptionBadge>예측 정보 없음</SheetOptionBadge>
+                    <SheetOptionBadge>예측 준비 중</SheetOptionBadge>
                   ) : null
                 }
               />
