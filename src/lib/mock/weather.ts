@@ -344,16 +344,33 @@ export function getWeatherForDate(dateIso: string): DateWeather {
 /* -------------------------------------------------------------------------
  * 활성 날씨 소스
  *
- * 홈 날씨 카드·/weather 상세는 실제 연동된 날씨 응답만 표시한다.
- * 현재 이 앱에는 지역/현재 위치 날씨 응답을 주는 소스가 연결되어 있지 않다
- * (틸다 JSON의 market_weather는 도매시장 소재지 날씨라 농장·현재 위치 날씨로 쓰지 않는다).
- * 위의 고정 값은 화면 구조 보존용이며 화면에는 렌더하지 않는다.
- * 실제 소스 연결 시 WEATHER_SOURCE_CONNECTED와 getConnectedWeather만 교체한다.
+ * 실제 연결 여부: 현재 이 앱에는 지역/현재 위치 날씨 응답을 주는 소스가 연결되어
+ * 있지 않다(WEATHER_SOURCE_CONNECTED = false). 틸다 JSON의 market_weather는 도매시장
+ * 소재지 날씨라 농장·현재 위치 날씨로 쓰지 않으며, AI 예측 화면의 시장 날씨는
+ * 이 모듈을 거치지 않고 예측 repository에서만 읽는다.
+ *
+ * 예시 표시 모드(WEATHER_EXAMPLE_MODE): 실제 연동 전 UI 검토·시연을 위해 위의 고정
+ * 예시(MOCK_WEATHER / DEFAULT_REGION_WEATHER / 지역별 예시)를 홈 날씨 카드와 /weather
+ * 상세에 보여준다. 실제 수신 값이 아니므로 연결 플래그와 별개로 둔다.
+ * 예시 모드를 끄고 실제 소스도 없으면 null → 기존 빈 상태("날씨 정보가 없어요").
+ * 실제 소스 연결 시 WEATHER_SOURCE_CONNECTED를 true로 하고 getConnectedWeather의
+ * 연결 분기만 실제 응답 매핑으로 교체한다.
  * ---------------------------------------------------------------------- */
 export const WEATHER_SOURCE_CONNECTED = false;
 
-export function getConnectedWeather(regionId: string | null, granted: boolean | null): Weather | null {
-  if (!WEATHER_SOURCE_CONNECTED) return null;
+/** 실제 연동 전 시연용 예시 표시 모드. false면 실제 응답이 있을 때만 표시. */
+export const WEATHER_EXAMPLE_MODE = true;
+
+export function getConnectedWeather(
+  regionId: string | null,
+  granted: boolean | null,
+  mode: { connected: boolean; example: boolean } = {
+    connected: WEATHER_SOURCE_CONNECTED,
+    example: WEATHER_EXAMPLE_MODE,
+  },
+): Weather | null {
+  // 실제 응답 매핑이 아직 없으므로 연결 분기도 현재는 예시 값을 쓴다 (연결 시 교체).
+  if (!mode.connected && !mode.example) return null;
   if (regionId) return getWeatherForRegion(regionId);
   return granted === true ? MOCK_WEATHER : DEFAULT_REGION_WEATHER;
 }

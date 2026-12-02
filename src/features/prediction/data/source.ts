@@ -12,13 +12,34 @@ export const TILDA_DATA_URL = "/data/tilda-v3.json";
 
 let current: PredictionRepository = createRepository(EMPTY_DATASET);
 
+/**
+ * 화면용 overlay (시연 경로 전용). 원본 저장소·JSON은 바꾸지 않고 조회 결과만 감싼다.
+ * null이면 원본 저장소를 그대로 쓴다.
+ */
+type Overlay = (repo: PredictionRepository) => PredictionRepository;
+let overlay: Overlay | null = null;
+let overlaid: PredictionRepository | null = null;
+
+function active(): PredictionRepository {
+  if (!overlay) return current;
+  return (overlaid ??= overlay(current));
+}
+
 /** 항상 최신 저장소를 가리키는 프록시 (동기 API 유지) */
 export const repository = new Proxy({} as PredictionRepository, {
-  get: (_t, key) => (current as unknown as Record<string | symbol, unknown>)[key],
+  get: (_t, key) => (active() as unknown as Record<string | symbol, unknown>)[key],
 });
 
 type Status = "idle" | "loading" | "ready" | "error";
 export const useTildaStatus = create<{ status: Status; version: number }>(() => ({ status: "idle", version: 0 }));
+
+/** overlay 교체 후 화면이 다시 계산되도록 데이터 버전을 올린다 */
+export function setRepositoryOverlay(next: Overlay | null) {
+  if (overlay === next) return;
+  overlay = next;
+  overlaid = null;
+  useTildaStatus.setState((s) => ({ version: s.version + 1 }));
+}
 
 const readyCallbacks: Array<() => void> = [];
 export function onTildaReady(cb: () => void) {
@@ -37,6 +58,7 @@ export function loadTilda(force = false): Promise<void> {
     })
     .then((raw) => {
       current = createRepository(normalizeDataset(raw));
+      overlaid = null;
       useTildaStatus.setState((s) => ({ status: "ready", version: s.version + 1 }));
       readyCallbacks.splice(0).forEach((cb) => cb());
     })

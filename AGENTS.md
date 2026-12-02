@@ -100,8 +100,6 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 - 원/kg·총액·등락·요약·비교 순위 계산은 `data/calc.ts` 함수만 쓴다 — 차트·추천·범위·비교가 같은 환산을 써야 숫자가 어긋나지 않는다 (총액은 원본가×kg÷trade_unit_kg, 화면 반올림값 재사용 금지).
 - 공개 기준은 마지막 COMPLETED data_release이고, 화면의 "오늘"은 `data/clock.ts`의 `predictionToday()`(실제 한국 날짜)만 쓴다. 고정 시나리오 날짜는 테스트 주입(`globalThis.__AGDICT_TEST_TODAY__`)으로만 — 원본 날짜를 오늘로 밀지 않기 위해. 추천일·예측 기간이 오늘보다 이전이어도 경과 배지·대체 문구·카드 축소 없이 원본을 그대로 보여준다(2026-12-01 지시).
 - 사용자 화면(시트·토스트·접근성 이름·head 포함)에 목데이터·샘플·데모·API 연동·개발 확인용 설명을 노출하지 않는다 — 서비스 화면이므로 내부 구현 사정은 코드 주석에만 둔다.
-- 예측 차트의 확대/이동·툴팁 초기화는 `resetKey`(예측 ID·시장·기간) 변경에만 묶는다 — 날짜 선택·관점·수량 변경마다 축 배열이 새로 생겨 상태가 풀리던 문제 방지.
 - 예측 화면의 독립 시트는 `/prediction/sheet/*` Route로 둔다 (대응표: `docs/ds/prediction-route-map.md`).
 - 선택·설정형 바텀시트의 임시 선택은 `BottomSheet.tsx`의 `useSheetDraft(open, committed)` + `SheetApplyButton`만 쓴다 — 시트마다 draft 초기화·취소 처리가 달라지지 않게.
-- AI 예측 "최근 시세 보기"는 `/prediction/recent-price`(crop_id×market_id → actual_price 원본, `data/recentPrice.ts`)로 연다 — 일반 시세(/market)의 생성형 데이터·시장 ID와 섞지 않고 강서·구리 등 모든 예측 시장을 같은 원본 경로로 보이기 위해.
-- 홈/상세 날씨와 실시간 거래는 `WEATHER_SOURCE_CONNECTED`(lib/mock/weather.ts)·`LIVE_TRADES_SOURCE_CONNECTED`(lib/services/live-prices.ts)가 false면 빈 상태만 렌더한다 — 실제 응답 없이 고정·생성 값을 오늘 날씨·실거래로 보이지 않기 위해.
+- 날씨·실시간 거래는 연결 플래그(`*_SOURCE_CONNECTED`)와 예시 모드(`*_EXAMPLE_MODE`)를 분리, 둘 다 false면 빈 상태 — 예시를 연동 완료로 보이지 않게.

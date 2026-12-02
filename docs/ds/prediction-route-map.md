@@ -14,6 +14,7 @@ screen-catalog.ts 파일은 프로젝트에 없어 이 표에 기록한다. DS S
 | 비교 날짜 선택 시트 | /prediction/sheet/compare-dates | https://green-market-watch.lovable.app/prediction/sheet/compare-dates | 부모 화면 위 시트 (DatePickerSheet 재사용) |
 | AI 추천 근거 시트 | /prediction/sheet/recommendation | https://green-market-watch.lovable.app/prediction/sheet/recommendation | 부모 화면 위 시트 |
 | AI 예측 최근 시세 (틸다 실제 거래가격) | /prediction/recent-price?cropId=&marketId= | https://green-market-watch.lovable.app/prediction/recent-price?cropId=01a193c3-1c80-769e-b507-f615f9356671&marketId=01a193c3-1c80-7662-b7ea-05e57adc9df4 | AI예측_최근시세(DS ID 미배정) |
+| '예측 준비 중' 칩 시연 (사과·강서·7일, 화면용 fixture) | /prediction/preview/preparing | https://green-market-watch.lovable.app/prediction/preview/preparing | 부모 화면 + 시연 상태 (DS ID 미배정) |
 | 상세 예측 리포트 | /prediction/report/$reportId | https://green-market-watch.lovable.app/prediction/report/01a1dbee-7400-7a0e-82d1-27303cc5a133 | 상세예측리포트(DS ID 미배정) |
 | 농업 뉴스(공공 보고서) | /news | https://green-market-watch.lovable.app/news | NEWS-001_농업뉴스 (기존) |
 | 공공 보고서 상세 | /news/$id | https://green-market-watch.lovable.app/news/01a1a336-3080-7208-98fa-8ab0a818a095 | NEWS-002_뉴스상세 (기존) |

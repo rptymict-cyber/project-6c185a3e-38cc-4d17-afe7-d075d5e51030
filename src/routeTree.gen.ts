@@ -40,6 +40,7 @@ import { Route as MarketWholesaleMarketRouteImport } from './routes/market.whole
 import { Route as NotificationsSettingsIndexRouteImport } from './routes/notifications.settings.index'
 import { Route as NotificationsSettingsRuleIdRouteImport } from './routes/notifications.settings.$ruleId'
 import { Route as NotificationsSettingsNewRouteImport } from './routes/notifications.settings.new'
+import { Route as PredictionPreviewPreparingRouteImport } from './routes/prediction.preview.preparing'
 import { Route as PredictionSheetCompareDatesRouteImport } from './routes/prediction.sheet.compare-dates'
 import { Route as PredictionSheetCompareMarketsRouteImport } from './routes/prediction.sheet.compare-markets'
 import { Route as PredictionSheetCropRouteImport } from './routes/prediction.sheet.crop'
@@ -207,6 +208,12 @@ const NotificationsSettingsNewRoute =
     path: '/new',
     getParentRoute: () => NotificationsSettingsRoute,
   } as any)
+const PredictionPreviewPreparingRoute =
+  PredictionPreviewPreparingRouteImport.update({
+    id: '/preview/preparing',
+    path: '/preview/preparing',
+    getParentRoute: () => PredictionRoute,
+  } as any)
 const PredictionSheetCompareDatesRoute =
   PredictionSheetCompareDatesRouteImport.update({
     id: '/sheet/compare-dates',
@@ -281,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
@@ -319,6 +327,7 @@ export interface FileRoutesByTo {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
@@ -361,6 +370,7 @@ export interface FileRoutesById {
   '/market/wholesale/$market': typeof MarketWholesaleMarketRoute
   '/notifications/settings/$ruleId': typeof NotificationsSettingsRuleIdRoute
   '/notifications/settings/new': typeof NotificationsSettingsNewRoute
+  '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
@@ -404,6 +414,7 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
     | '/prediction/sheet/crop'
@@ -442,6 +453,7 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
     | '/prediction/sheet/crop'
@@ -483,6 +495,7 @@ export interface FileRouteTypes {
     | '/market/wholesale/$market'
     | '/notifications/settings/$ruleId'
     | '/notifications/settings/new'
+    | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
     | '/prediction/sheet/crop'
@@ -739,6 +752,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsSettingsNewRouteImport
       parentRoute: typeof NotificationsSettingsRoute
     }
+    '/prediction/preview/preparing': {
+      id: '/prediction/preview/preparing'
+      path: '/preview/preparing'
+      fullPath: '/prediction/preview/preparing'
+      preLoaderRoute: typeof PredictionPreviewPreparingRouteImport
+      parentRoute: typeof PredictionRoute
+    }
     '/prediction/sheet/compare-dates': {
       id: '/prediction/sheet/compare-dates'
       path: '/sheet/compare-dates'
@@ -851,6 +871,7 @@ const NotificationsRouteWithChildren = NotificationsRoute._addFileChildren(
 )
 
 interface PredictionRouteChildren {
+  PredictionPreviewPreparingRoute: typeof PredictionPreviewPreparingRoute
   PredictionSheetCompareDatesRoute: typeof PredictionSheetCompareDatesRoute
   PredictionSheetCompareMarketsRoute: typeof PredictionSheetCompareMarketsRoute
   PredictionSheetCropRoute: typeof PredictionSheetCropRoute
@@ -861,6 +882,7 @@ interface PredictionRouteChildren {
 }
 
 const PredictionRouteChildren: PredictionRouteChildren = {
+  PredictionPreviewPreparingRoute: PredictionPreviewPreparingRoute,
   PredictionSheetCompareDatesRoute: PredictionSheetCompareDatesRoute,
   PredictionSheetCompareMarketsRoute: PredictionSheetCompareMarketsRoute,
   PredictionSheetCropRoute: PredictionSheetCropRoute,

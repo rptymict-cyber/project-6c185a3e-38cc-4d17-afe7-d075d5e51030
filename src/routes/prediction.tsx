@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
@@ -20,6 +20,7 @@ import { resolveCropId, resolveMarketId } from "@/features/prediction/data/migra
 import { formatKgPrice, predictionEndDate } from "@/features/prediction/data/calc";
 import { addDays, korMonthDay } from "@/features/prediction/data/dates";
 import { HORIZONS, type Horizon } from "@/features/prediction/data/contract";
+import { usePreparingPreviewLifecycle } from "@/features/prediction/preparingPreview";
 import { clearReturnSnapshot, markMarketEntryFromPrediction, readReturnSnapshot, saveReturnSnapshot } from "@/features/prediction/returnState";
 
 interface PredictionSearch {
@@ -60,6 +61,8 @@ function PredictionPage() {
   const screen = usePredictionScreen();
   const openSheet = useOpenSheet();
   const [linkError, setLinkError] = useState<string | null>(null);
+  // '예측 준비 중' 시연 경로에서만 화면용 fixture를 끼우고, 벗어나면 원래 조건으로 되돌린다
+  usePreparingPreviewLifecycle(useLocation({ select: (l) => l.pathname }));
 
   // 저장 링크 직접 진입: 확인 가능한 ID만 적용하고, 모르는 값은 조용히 바꾸지 않고 안내
   useEffect(() => {

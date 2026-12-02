@@ -175,13 +175,21 @@ function buildTrades(): LiveTrade[] {
 let TRADES_CACHE: LiveTrade[] | null = null;
 
 /**
- * 실제 연동된 거래 내역 응답 여부.
- * 현재 개별 경매·거래 내역을 주는 소스가 연결되어 있지 않다. 위 buildTrades는
- * 품목 기준값으로 만든 생성형 값이라 실시간 거래로 화면에 렌더하지 않는다.
- * (틸다 actual_price는 시장별 일일 평균이라 개별 거래로 변환하지 않는다.)
- * 실제 소스 연결 시 이 값과 allTrades만 교체한다.
+ * 실제 연결 여부: 현재 개별 경매·거래 내역을 주는 소스가 연결되어 있지 않다
+ * (LIVE_TRADES_SOURCE_CONNECTED = false). 위 buildTrades는 품목 기준값으로 만든
+ * 고정(결정적) 예시이며 실제 수신 거래가 아니다.
+ * 틸다 actual_price는 시장별 일일 평균이라 개별 거래로 변환하지 않는다.
+ *
+ * 예시 표시 모드(LIVE_TRADES_EXAMPLE_MODE): 실제 연동 전 UI 검토·시연을 위해
+ * buildTrades/allTrades 예시를 홈 실시간 시세와 /live 목록에 그대로 보여준다.
+ * 예시 모드를 끄고 실제 소스도 없으면 빈 목록 → 기존 빈 상태.
+ * 실제 소스 연결 시 LIVE_TRADES_SOURCE_CONNECTED를 true로 하고 allTrades만
+ * 실제 응답 매핑으로 교체한다.
  */
 export const LIVE_TRADES_SOURCE_CONNECTED = false;
+
+/** 실제 연동 전 시연용 예시 표시 모드. false면 실제 응답이 있을 때만 표시. */
+export const LIVE_TRADES_EXAMPLE_MODE = true;
 
 export const LIVE_TRADES_EMPTY_MESSAGE = "표시할 거래 내역이 없어요";
 
@@ -199,13 +207,15 @@ export function getLiveTrades({
   cropName,
   limit,
   offset = 0,
+  mode = { connected: LIVE_TRADES_SOURCE_CONNECTED, example: LIVE_TRADES_EXAMPLE_MODE },
 }: {
   marketLabel?: string;
   cropName?: string;
   limit: number;
   offset?: number;
+  mode?: { connected: boolean; example: boolean };
 }): { rows: LiveTrade[]; total: number } {
-  if (!LIVE_TRADES_SOURCE_CONNECTED) return { rows: [], total: 0 };
+  if (!mode.connected && !mode.example) return { rows: [], total: 0 };
   let all = allTrades();
   if (marketLabel) all = all.filter((t) => t.market === marketLabel);
   if (cropName) all = all.filter((t) => t.name === cropName);
