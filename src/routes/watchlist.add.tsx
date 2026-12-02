@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { ChevronRight, Scale, Store } from "lucide-react";
+import { ChevronDown, ChevronRight, Scale, Store } from "lucide-react";
 import { toast } from "sonner";
 import { DetailHeader } from "@/components/detail-header";
 import { AppShell } from "@/components/app-shell";
@@ -161,7 +161,7 @@ function WatchlistAddPage() {
             <div className="min-w-0 flex-1 text-body-lg font-bold text-foreground">
               {marketName}
             </div>
-            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            <ChevronDown className="h-5 w-5 text-muted-foreground" />
           </button>
           <p className="mt-2 text-meta text-muted-foreground">
             전체 시장을 선택해도 즐겨찾기로 저장할 수 있어요.
@@ -184,7 +184,7 @@ function WatchlistAddPage() {
             <div className="min-w-0 flex-1 text-body-lg font-bold text-foreground">
               {unit}
             </div>
-            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            <ChevronDown className="h-5 w-5 text-muted-foreground" />
           </button>
           <p className="mt-2 text-meta text-muted-foreground">
             가격은 kg 기준 시세를 선택한 단위로 환산해 표시해요.

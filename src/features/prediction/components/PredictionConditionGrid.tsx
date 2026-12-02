@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Horizon, UiViewpoint } from "../data/contract";
 import { HORIZONS } from "../data/contract";
@@ -35,7 +35,7 @@ function ConditionCell({
         </div>
         {hint ? <div className="mt-0.5 text-meta leading-snug text-[#E8590C]">{hint}</div> : null}
       </div>
-      <ChevronRight className="h-4 w-4 shrink-0 text-[#ADB5BD]" aria-hidden />
+      <ChevronDown className="h-4 w-4 shrink-0 text-[#ADB5BD]" aria-hidden />
     </button>
   );
 }
