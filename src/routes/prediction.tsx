@@ -44,7 +44,7 @@ export const Route = createFileRoute("/prediction")({
   head: () => ({
     meta: [
       { title: "AI 시세 예측 — AGDICT" },
-      { name: "description", content: "품목·도매시장별 AI 예상 시세, 출하·매입 추천일과 50% 예측 범위를 원/kg 기준으로 확인하세요." },
+      { name: "description", content: "품목·도매시장별 AI 예상 시세, 출하·매입 추천일과 90% 예측 범위를 원/kg 기준으로 확인하세요." },
       { property: "og:title", content: "AI 시세 예측 — AGDICT" },
       { property: "og:description", content: "품목·도매시장별 AI 예상 시세와 출하·매입 추천일을 확인하세요." },
       { property: "og:type", content: "website" },

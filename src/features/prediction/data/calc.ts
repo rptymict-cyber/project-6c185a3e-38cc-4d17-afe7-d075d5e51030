@@ -44,6 +44,24 @@ export function formatKgPrice(v: number | null | undefined): string {
   return v.toLocaleString("ko-KR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+/**
+ * 가격·가격 차액 표시 전용: 표시 단계에서만 정수 반올림 + 천 단위 쉼표 (2,992.7 → "2,993").
+ * 계산·좌표·정렬·극값 판정에는 반올림 전 값을 쓴다. 수량·거래량은 formatKgPrice/formatKg를 그대로 쓴다.
+ */
+export function formatPrice(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const r = Math.round(v);
+  return (r === 0 ? 0 : r).toLocaleString("ko-KR");
+}
+
+/** 가격 차액 표시: 반올림한 값 기준 부호(+/-) + 정수 */
+export function formatSignedPrice(v: number | null | undefined): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const r = Math.round(v);
+  if (r === 0) return "0";
+  return `${r > 0 ? "+" : "-"}${Math.abs(r).toLocaleString("ko-KR")}`;
+}
+
 export function formatWon(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return "—";
   return `${Math.round(v).toLocaleString("ko-KR")}원`;
@@ -112,6 +130,8 @@ export type HomeAverage =
       prevDate: string | null;
       prevAvgKg: number | null;
       pct: number | null;
+      /** 평균에 쓴 같은 trade_date·같은 시장 집합(onD)의 trade_volume_kg 합계 */
+      volumeKg: number;
     }
   | { status: "unavailable"; date: string | null; included: 0; total: number };
 
@@ -164,6 +184,7 @@ export function homeWeightedAverage(unitKg: number | null, markets: HomeMarketIn
     prevDate,
     prevAvgKg,
     pct: changePct(avg, prevAvgKg),
+    volumeKg: onD.reduce((s, x) => s + x.r!.trade_volume_kg!, 0),
   };
 }
 
@@ -179,7 +200,8 @@ export interface AxisRow {
   actual: number | null;
   volumeKg: number | null;
   median: number | null;
-  p50: [number, number] | null;
+  /** 원본 price_90 [하한, 상한] (90% 예측 범위). 없으면 null — price_50으로 대체하지 않는다 */
+  p90: [number, number] | null;
   turning: TurningType | null;
   isTurning: boolean;
 }
@@ -210,7 +232,7 @@ export function buildCalendarAxis(params: {
         actual: hasPrice ? a!.actual_avg_price : null,
         volumeKg: a ? a.trade_volume_kg : null,
         median: null,
-        p50: null,
+        p90: null,
         turning: null,
         isTurning: false,
       });
@@ -225,12 +247,24 @@ export function buildCalendarAxis(params: {
         actual: null,
         volumeKg: null,
         median,
-        p50: closed ? null : (d?.price_50 ?? null),
+        p90: closed ? null : (d?.price_90 ?? null),
         turning: d?.is_turning_point ? d.turning_type : null,
         isTurning: !!d?.is_turning_point,
       });
     }
   }
+  return out;
+}
+
+/** 연속 휴장 구간 [시작 index, 끝 index]. 바로 이웃한 날짜끼리만 묶고 떨어진 구간은 합치지 않는다 */
+export function closedRuns(rows: Pick<AxisRow, "status">[]): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  rows.forEach((r, i) => {
+    if (r.status !== "closed") return;
+    const last = out[out.length - 1];
+    if (last && last[1] === i - 1) last[1] = i;
+    else out.push([i, i]);
+  });
   return out;
 }
 
@@ -331,7 +365,7 @@ export function recommendationState(
 /* ───────────── 선택일 상태 ───────────── */
 
 export type DayState =
-  | { kind: "forecast"; median: number; p50: [number, number] | null }
+  | { kind: "forecast"; median: number; p90: [number, number] | null }
   | { kind: "closed" }
   | { kind: "noForecast" }
   | { kind: "outOfRange" };
@@ -342,7 +376,7 @@ export function dayState(prediction: PredictionRow | null, date: string | null):
   const d = prediction.daily_predictions.find((x) => x.date === date);
   if (d?.is_market_closed) return { kind: "closed" };
   if (d?.median == null) return { kind: "noForecast" };
-  return { kind: "forecast", median: d.median, p50: d.price_50 };
+  return { kind: "forecast", median: d.median, p90: d.price_90 };
 }
 
 /* ───────────── 출하/매입 비교 ───────────── */

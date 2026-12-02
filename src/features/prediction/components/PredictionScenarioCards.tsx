@@ -1,5 +1,5 @@
 import type { MedianSummary } from "../data/calc";
-import { formatKgPrice, pricePerKg } from "../data/calc";
+import { formatPrice, pricePerKg } from "../data/calc";
 import { mdDow } from "../data/dates";
 
 function dateText(dates: string[]) {
@@ -31,7 +31,7 @@ export function PredictionScenarioCards({
   rangeEnd: string | null;
   hasClosedDays: boolean;
 }) {
-  const kg = (v: number) => formatKgPrice(pricePerKg(v, unitKg));
+  const kg = (v: number) => formatPrice(pricePerKg(v, unitKg));
   return (
     <section aria-label="기간 요약">
       <div className="mb-1.5 text-meta text-[#6C757D]">

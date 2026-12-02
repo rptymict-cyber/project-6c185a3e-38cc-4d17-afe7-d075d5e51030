@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ActualPriceRow } from "../data/contract";
 import type { DayState } from "../data/calc";
-import { formatKgPrice, formatPct, formatSigned, formatWon, pricePerKg, totalAmount, changePct } from "../data/calc";
+import { formatKgPrice, formatPct, formatPrice, formatSignedPrice, formatWon, pricePerKg, totalAmount, changePct } from "../data/calc";
 import { korMonthDay } from "../data/dates";
 import { InlineBadge } from "./shared";
 
@@ -35,7 +35,7 @@ export function SelectedDayCard({
   const kg = pricePerKg(median, unitKg);
   const refKg = pricePerKg(reflected?.actual_avg_price, unitKg);
   const diffKg = kg != null && refKg != null ? kg - refKg : null;
-  const diffTone = diffKg == null || diffKg === 0 ? "text-foreground" : diffKg > 0 ? "text-[#C92A2A]" : "text-[#1864AB]";
+  const diffTone = diffKg == null || Math.round(diffKg) === 0 ? "text-foreground" : diffKg > 0 ? "text-[#C92A2A]" : "text-[#1864AB]";
 
   return (
     <section
@@ -59,13 +59,13 @@ export function SelectedDayCard({
           <div className={cn("mt-3 border-t pt-3", isRecommended ? "border-[#DCEBDC]" : "border-[#E9ECEF]")}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <span className="text-meta text-[#495057]">예상 시세</span>
-              <span className="whitespace-nowrap text-body font-bold tabular-nums text-foreground">{formatKgPrice(kg)}원/kg</span>
+              <span className="whitespace-nowrap text-body font-bold tabular-nums text-foreground">{formatPrice(kg)}원/kg</span>
             </div>
             {reflectedDate && reflected ? (
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                 <span className="text-meta text-[#495057]">{korMonthDay(reflectedDate)} 실제 시세 대비</span>
                 <span className={cn("whitespace-nowrap text-meta font-bold tabular-nums", diffTone)}>
-                  {formatSigned(diffKg)}원/kg ({formatPct(changePct(median, reflected.actual_avg_price))})
+                  {formatSignedPrice(diffKg)}원/kg ({formatPct(changePct(median, reflected.actual_avg_price))})
                 </span>
               </div>
             ) : null}
@@ -75,7 +75,7 @@ export function SelectedDayCard({
             onClick={onOpenRange}
             className="mt-4 flex h-12 w-full items-center justify-center gap-1 rounded-xl border border-primary-hover bg-white text-caption font-bold text-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2E9E6B]"
           >
-            예측 범위 보기 <ChevronRight className="h-4 w-4" aria-hidden />
+            90% 예측 범위 보기 <ChevronRight className="h-4 w-4" aria-hidden />
           </button>
         </>
       ) : (

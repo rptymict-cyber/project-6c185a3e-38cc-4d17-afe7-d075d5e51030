@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CropIcon } from "@/components/crop-icon";
 import { repository, useTildaData } from "@/features/prediction/data/source";
-import { formatKgPrice, homeWeightedAverage, validUnitKg, type HomeAverage } from "@/features/prediction/data/calc";
+import { formatKg, formatPrice, homeWeightedAverage, validUnitKg, type HomeAverage } from "@/features/prediction/data/calc";
 import { korMonthDay } from "@/features/prediction/data/dates";
 
 /** 직전 거래일 대비 등락: 부호만 쓰고 화살표는 쓰지 않는다 (중복 표기 방지) */
@@ -80,12 +80,15 @@ export function PredictableCropCards() {
               <div className="mt-2 w-full">
                 {avg.status === "ok" ? (
                   <div className="whitespace-nowrap text-subtitle font-bold tabular-nums leading-tight text-primary">
-                    {formatKgPrice(avg.avgKg)}
+                    {formatPrice(avg.avgKg)}
                     <span className="text-meta font-bold">원/kg</span>
                   </div>
                 ) : (
                   <div className="text-caption font-bold text-[#868E96]">평균 시세가 없어요</div>
                 )}
+                {avg.status === "ok" ? (
+                  <div className="mt-1 whitespace-nowrap text-meta font-medium tabular-nums leading-tight text-[#495057]">거래량 합계 {formatKg(avg.volumeKg)}</div>
+                ) : null}
                 {avg.date ? (
                   <div className="mt-1 whitespace-nowrap text-meta font-medium leading-tight text-[#6B7280]">{korMonthDay(avg.date)} 거래 기준</div>
                 ) : null}

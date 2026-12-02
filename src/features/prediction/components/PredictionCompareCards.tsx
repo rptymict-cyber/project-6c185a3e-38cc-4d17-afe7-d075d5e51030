@@ -2,7 +2,7 @@ import { ChevronDown, CloudSun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CompareView } from "../data/screen";
 import type { PredictionRepository } from "../data/repository";
-import { formatKgPrice, formatSigned, formatWon, pricePerKg, totalAmount } from "../data/calc";
+import { formatKgPrice, formatPrice, formatSignedPrice, formatWon, pricePerKg, totalAmount } from "../data/calc";
 import { korMonthDay, md, mdDow } from "../data/dates";
 import { MarketWeatherLine } from "./MarketWeatherCard";
 
@@ -128,7 +128,7 @@ export function PredictionCompareCards({
                     {mdDow(c.date)} · {m.market.market_name}
                   </div>
                   <div className="mt-0.5 text-meta text-[#6C757D]">
-                    {c.state === "ok" ? `${formatKgPrice(pricePerKg(c.median, unitKg))}원/kg` : c.state === "closed" ? "휴장" : c.state === "noForecast" ? "예측 정보 없음" : "30일 예측 정보 없음"}
+                    {c.state === "ok" ? `${formatPrice(pricePerKg(c.median, unitKg))}원/kg` : c.state === "closed" ? "휴장" : c.state === "noForecast" ? "예측 정보 없음" : "30일 예측 정보 없음"}
                   </div>
                 </div>
                 <div className="ml-auto whitespace-nowrap text-right text-body-lg font-black tabular-nums text-foreground">
@@ -139,7 +139,7 @@ export function PredictionCompareCards({
               </div>
               <div className="mt-0.5 pl-9 text-right text-meta tabular-nums text-[#6C757D]">
                 {c.rank != null ? <span className={cn("font-bold", c.best ? "text-primary-hover" : "text-[#495057]")}>비교 {c.rank}위 · </span> : null}
-                최근 거래일 대비 <span className="whitespace-nowrap">{vsBase != null ? `${formatSigned(vsBase, 0)}원` : "—"}</span>
+                최근 거래일 대비 <span className="whitespace-nowrap">{vsBase != null ? `${formatSignedPrice(vsBase)}원` : "—"}</span>
               </div>
               {compare.baseDatesDiffer && m.prediction ? (
                 <p className="mt-1 pl-9 text-meta text-[#9A4A00]">예측 기준일 {md(m.prediction.prediction_base_date)} · 기준일이 달라 비교에 유의하세요</p>

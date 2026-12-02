@@ -1,5 +1,5 @@
 import type { RecommendationState } from "../data/calc";
-import { formatKgPrice, formatWon, pricePerKg, totalAmount } from "../data/calc";
+import { formatKgPrice, formatPrice, formatWon, pricePerKg, totalAmount } from "../data/calc";
 import { korMonthDay, dowOf } from "../data/dates";
 import type { Horizon, UiViewpoint } from "../data/contract";
 
@@ -70,7 +70,7 @@ export function PredictionInsightCard({
             <div className="min-w-0 flex-1 basis-auto">
               <div className="text-meta font-semibold text-white">예상 시세</div>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-0.5 tabular-nums">
-                <span className="whitespace-nowrap text-body-lg font-black leading-tight">{formatKgPrice(pricePerKg(state.median, unitKg))}</span>
+                <span className="whitespace-nowrap text-body-lg font-black leading-tight">{formatPrice(pricePerKg(state.median, unitKg))}</span>
                 <span className="whitespace-nowrap text-meta font-bold">원/kg</span>
               </div>
             </div>

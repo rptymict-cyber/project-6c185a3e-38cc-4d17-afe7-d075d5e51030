@@ -1,13 +1,15 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AxisRow, TurningPoint } from "../data/calc";
-import { axisExtrema, formatKgPrice, pricePerKg, TURNING_LABEL } from "../data/calc";
+import { axisExtrema, closedRuns, formatPrice, pricePerKg, TURNING_LABEL } from "../data/calc";
 import { md, mdDow } from "../data/dates";
 
 /**
  * 가격 예측 차트 — 연속 달력 날짜 축.
  * - 빠진 날짜는 null 그대로: 선·범위 띠를 끊고 보간하지 않는다.
- * - 과거 실제선(실선) / 미래 중앙 예상가(점선) / 50% 예측 범위 띠(제공 하한~상한).
- * - 휴장: 과거는 확인된 market_holiday, 미래는 is_market_closed만. 옅은 날짜 칸 + 작은 "휴장" 표시, 선·띠는 끊는다.
+ * - 과거 실제선(실선) / 미래 중앙 예상가(점선) / 90% 예측 범위 띠(원본 price_90 하한~상한, 없으면 띠 없음).
+ * - 가격 글자(축·툴팁·라벨)는 표시 단계에서만 정수 반올림. 좌표·범위·극값 판정은 원값.
+ * - 휴장: 과거는 확인된 market_holiday, 미래는 is_market_closed만. 연속 휴장은 한 구간으로 묶어 보이는 부분 중앙에 "휴장" 한 번, 선·띠는 끊는다.
+ * - 최고·최저 예상가: 예측 묶음 전체 유효 median 극값 날짜의 중앙선 좌표에 점, 라벨·점 실행 시 그 날짜 선택(뷰 밖이면 이동).
  * - 거래량: 가격 아래 별도 영역(같은 날짜축·확대/이동 공유), 실제 trade_volume_kg만, 자기 영역에서만 높이 정규화.
  * - 핀치·휠 = 확대/축소, 드래그 = 이동, 키보드 ←/→ 날짜 이동 · Enter 선택 · +/- 확대.
  * - 선택은 index가 아닌 date로 연결한다.
@@ -24,7 +26,8 @@ const VOL_TOP = PAD.top + PRICE_H + 24;
 const VOL_H = 44;
 const AXIS_Y = VOL_TOP + VOL_H + 16;
 const H = AXIS_Y + 6;
-const Y_STEPS = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+/** 가격 축 눈금 간격 (정수만 — 축 글자를 정수로 표시) */
+const Y_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
 
 const ACTUAL = "#495057";
 const PRED = "#2E7A2E";
@@ -202,7 +205,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const [yMin, yMax, yStep] = useMemo(() => {
     const vals: number[] = [];
     for (const { r } of visible) {
-      for (const v of [r.actual, r.median, r.p50?.[0] ?? null, r.p50?.[1] ?? null]) {
+      for (const v of [r.actual, r.median, r.p90?.[0] ?? null, r.p90?.[1] ?? null]) {
         const k = kg(v);
         if (k != null) vals.push(k);
       }
@@ -250,8 +253,8 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     const segs: Array<Array<{ x: number; lo: number; hi: number }>> = [];
     let cur: Array<{ x: number; lo: number; hi: number }> = [];
     rows.forEach((r, i) => {
-      const lo = r.p50 ? kg(r.p50[0]) : null;
-      const hi = r.p50 ? kg(r.p50[1]) : null;
+      const lo = r.p90 ? kg(r.p90[0]) : null;
+      const hi = r.p90 ? kg(r.p90[1]) : null;
       if (lo == null || hi == null) {
         if (cur.length) segs.push(cur);
         cur = [];
@@ -271,6 +274,9 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const extrema = useMemo(() => axisExtrema(rows), [rows]);
   const maxI = extrema ? idxOf.get(extrema.max.dates[0]!) : undefined;
   const minI = extrema ? idxOf.get(extrema.min.dates[0]!) : undefined;
+  const maxSet = useMemo(() => new Set(extrema?.max.dates ?? []), [extrema]);
+  const minSet = useMemo(() => new Set(extrema?.min.dates ?? []), [extrema]);
+  const runs = useMemo(() => closedRuns(rows), [rows]);
   const inPlot = (i: number) => xOf(i) >= PAD.left - 0.5 && xOf(i) <= PAD.left + plotW + 0.5;
 
   // ── 제스처
@@ -325,6 +331,12 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     setTip({ i, kind });
     const r = rows[i];
     if (r?.future) onSelectDate(r.date);
+  };
+
+  // 최고·최저 라벨/점 실행: 그 날짜를 선택(보조선·툴팁·선택일 카드 동시 갱신). 뷰 밖이면 같은 확대 단계로 그 날짜가 보이게 이동
+  const selectExtreme = (i: number) => {
+    if (!inPlot(i)) setWin(fix({ span: win.span, start: i - Math.floor(win.span / 2) }));
+    choose(i, "price");
   };
 
   const tapAt = (cx: number, cy: number) => {
@@ -442,15 +454,20 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       lines.push(<div key="n" className="mt-0.5">가격 정보 없음</div>);
     } else if (r.status === "actual") {
       y = yOf(kg(r.actual)!);
-      lines.push(<TipRow key="a" label="실제 시세" value={`${formatKgPrice(kg(r.actual))}원/kg`} strong />);
+      lines.push(<TipRow key="a" label="실제 시세" value={`${formatPrice(kg(r.actual))}원/kg`} strong />);
     } else {
       y = yOf(kg(r.median)!);
-      if (r.p50) lines.push(<TipRow key="h" label="예측 상한" value={`${formatKgPrice(kg(r.p50[1]))}원/kg`} color={TIP_UP} />);
-      lines.push(<TipRow key="m" label="예상 시세" value={`${formatKgPrice(kg(r.median))}원/kg`} strong />);
-      if (r.p50) {
-        lines.push(<TipRow key="l" label="예측 하한" value={`${formatKgPrice(kg(r.p50[0]))}원/kg`} color={TIP_DOWN} />);
-        lines.push(<div key="r50" className="mt-0.5 text-[#CED4DA]">50% 예측 범위</div>);
-      } else lines.push(<div key="nr" className="mt-0.5 text-[#CED4DA]">범위 정보 없음</div>);
+      if (r.p90) lines.push(<TipRow key="h" label="예측 상한" value={`${formatPrice(kg(r.p90[1]))}원/kg`} color={TIP_UP} />);
+      lines.push(<TipRow key="m" label="예상 시세" value={`${formatPrice(kg(r.median))}원/kg`} strong />);
+      if (r.p90) {
+        lines.push(<TipRow key="l" label="예측 하한" value={`${formatPrice(kg(r.p90[0]))}원/kg`} color={TIP_DOWN} />);
+        lines.push(<div key="r90" className="mt-0.5 text-[#CED4DA]">90% 예측 범위</div>);
+      } else lines.push(<div key="nr" className="mt-0.5 text-[#CED4DA]">이 날짜는 범위 정보가 없어요</div>);
+      if (extrema?.same && maxSet.has(r.date)) lines.push(<div key="ex" className="mt-0.5 font-bold">최고·최저 예상가</div>);
+      else {
+        if (maxSet.has(r.date)) lines.push(<div key="exh" className="mt-0.5 font-bold" style={{ color: TIP_UP }}>최고 예상가{maxSet.size > 1 ? " · 동률" : ""}</div>);
+        if (minSet.has(r.date)) lines.push(<div key="exl" className="mt-0.5 font-bold" style={{ color: TIP_DOWN }}>최저 예상가{minSet.size > 1 ? " · 동률" : ""}</div>);
+      }
     }
     // 실제 날짜만 거래량 (미래 거래량은 만들지 않음)
     if (!r.future) lines.push(<TipRow key="v" label="거래량" value={r.volumeKg == null ? "정보 없음" : kgVol(r.volumeKg)} />);
@@ -484,21 +501,47 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const firstVis = clamp(Math.ceil(win.start - 1e-6), 0, total - 1);
   const lastVis = clamp(Math.floor(win.start + win.span - 1 + 1e-6), 0, total - 1);
 
-  // 최고·최저 라벨 (원/kg 명시). 극값 날짜가 뷰 밖이면 숨긴다
-  const extremaLabels: Array<{ i: number; text: string; color: string; below: boolean; key: string }> = [];
+  // 최고·최저 라벨 (원/kg 명시). 대표 날짜 = 동률 중 날짜순 첫 날짜. 뷰 밖이면 가장자리에 고정 라벨(실행 시 그 날짜로 이동)
+  const priceText = (v: number) => `${formatPrice(kg(v))}원/kg`;
+  const tieText = (n: number) => (n > 1 ? ` · 동률 ${n}일` : "");
+  const extremaLabels: Array<{ i: number; date: string; value: number; text: string; color: string; below: boolean; key: string; aria: string }> = [];
   if (extrema) {
     if (extrema.same) {
-      if (maxI != null && inPlot(maxI)) extremaLabels.push({ i: maxI, text: `최고·최저 동일 ${formatKgPrice(kg(extrema.max.value))}원/kg`, color: "#495057", below: false, key: "same" });
+      if (maxI != null)
+        extremaLabels.push({ i: maxI, date: extrema.max.dates[0]!, value: extrema.max.value, text: `최고·최저 예상가 ${priceText(extrema.max.value)}`, color: "#495057", below: false, key: "same", aria: `최고·최저 예상가 동일 ${priceText(extrema.max.value)}` });
     } else {
-      if (maxI != null && inPlot(maxI)) extremaLabels.push({ i: maxI, text: `최고 ${formatKgPrice(kg(extrema.max.value))}원/kg`, color: UP, below: false, key: "max" });
-      if (minI != null && inPlot(minI)) extremaLabels.push({ i: minI, text: `최저 ${formatKgPrice(kg(extrema.min.value))}원/kg`, color: DOWN, below: true, key: "min" });
+      if (maxI != null)
+        extremaLabels.push({ i: maxI, date: extrema.max.dates[0]!, value: extrema.max.value, text: `최고 예상가 ${priceText(extrema.max.value)}${tieText(extrema.max.dates.length)}`, color: UP, below: false, key: "max", aria: `최고 예상가 ${priceText(extrema.max.value)}${tieText(extrema.max.dates.length)}` });
+      if (minI != null)
+        extremaLabels.push({ i: minI, date: extrema.min.dates[0]!, value: extrema.min.value, text: `최저 예상가 ${priceText(extrema.min.value)}${tieText(extrema.min.dates.length)}`, color: DOWN, below: true, key: "min", aria: `최저 예상가 ${priceText(extrema.min.value)}${tieText(extrema.min.dates.length)}` });
     }
   }
+  const placedLabels = extremaLabels.map((l) => {
+    const visibleNow = inPlot(l.i);
+    const minX = PAD.left;
+    const maxX = PAD.left + plotW;
+    if (visibleNow) {
+      const px = xOf(l.i);
+      const py = yOf(kg(l.value)!);
+      // 아래/위 공간이 부족하면 반대쪽에 둔다 (데이터 좌표는 옮기지 않음)
+      let ly = l.below ? py + 22 : py - 22;
+      if (!l.below && ly < PAD.top + 6) ly = py + 22;
+      if (l.below && ly > PAD.top + plotH - 4) ly = py - 22;
+      return { ...l, pinned: null as null | "left" | "right", px, py, ...calloutBox(l.text, px, ly, minX, maxX) };
+    }
+    const side: "left" | "right" = xOf(l.i) < PAD.left ? "left" : "right";
+    const text = side === "left" ? `‹ ${l.text}` : `${l.text} ›`;
+    // 위쪽 고정 라벨은 휴장 글자 줄(PAD.top+11) 아래에 둔다
+    const ly = l.below ? PAD.top + plotH - 10 : PAD.top + 28;
+    return { ...l, text, pinned: side, px: null, py: null, ...calloutBox(text, side === "left" ? minX : maxX, ly, minX, maxX) };
+  });
   const extremaDesc = extrema
     ? extrema.same
-      ? `예측 기간 최고·최저 예상가 동일 ${formatKgPrice(kg(extrema.max.value))}원/kg`
-      : `예측 기간 최고 예상가 ${formatKgPrice(kg(extrema.max.value))}원/kg (${extrema.max.dates.map(md).join(", ")}${extrema.max.dates.length > 1 ? " 동률" : ""}), 최저 예상가 ${formatKgPrice(kg(extrema.min.value))}원/kg (${extrema.min.dates.map(md).join(", ")}${extrema.min.dates.length > 1 ? " 동률" : ""})`
+      ? `예측 기간 최고·최저 예상가 동일 ${priceText(extrema.max.value)}`
+      : `예측 기간 최고 예상가 ${priceText(extrema.max.value)} (${extrema.max.dates.map(md).join(", ")}${extrema.max.dates.length > 1 ? " 동률" : ""}), 최저 예상가 ${priceText(extrema.min.value)} (${extrema.min.dates.map(md).join(", ")}${extrema.min.dates.length > 1 ? " 동률" : ""})`
     : "";
+  // 겹침 구분: 추천 다이아몬드·전환점이 있는 날짜는 극값을 바깥 링으로, 선택된 날짜면 선택 링 바깥에 한 겹 더
+  const hasInner = (r: AxisRow) => r.date === recommendedDate || turnByDate.has(r.date);
 
   const hasClosed = rows.some((r) => r.status === "closed");
 
@@ -549,7 +592,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
             <g key={k}>
               <line x1={PAD.left} x2={PAD.left + plotW} y1={yOf(v)} y2={yOf(v)} stroke="#F1F3F5" />
               <text x={PAD.left - 6} y={yOf(v) + 4} textAnchor="end" fontSize={10} fill="#868E96">
-                {formatKgPrice(v)}
+                {formatPrice(v)}
               </text>
             </g>
           ))}
@@ -563,19 +606,24 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
           <line x1={PAD.left} x2={PAD.left + plotW} y1={VOL_TOP + VOL_H} y2={VOL_TOP + VOL_H} stroke="#E9ECEF" />
 
           <g clipPath="url(#pc-clip)">
-            {/* 휴장: 아주 옅은 날짜 칸 + 칸이 넓을 때만 작은 "휴장" */}
-            {visible.map(({ r, i }) =>
-              r.status === "closed" ? (
-                <g key={`c-${i}`}>
-                  <rect x={xOf(i) - cellW / 2} y={PAD.top} width={cellW} height={VOL_TOP + VOL_H - PAD.top} fill={CLOSED_FILL} />
-                  {cellW >= 24 ? (
-                    <text x={xOf(i)} y={PAD.top + 11} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#6C757D">
+            {/* 휴장: 연속 휴장일은 한 구간(옅은 면)으로 묶고, 보이는 부분 중앙에 "휴장" 한 번 (폭이 좁으면 생략) */}
+            {runs.map(([a, b]) => {
+              if (b < visLo - 1 || a > visHi + 1) return null;
+              const x0 = xOf(a) - cellW / 2;
+              const x1 = xOf(b) + cellW / 2;
+              const v0 = Math.max(x0, PAD.left);
+              const v1 = Math.min(x1, PAD.left + plotW);
+              return (
+                <g key={`c-${a}`}>
+                  <rect x={x0} y={PAD.top} width={x1 - x0} height={VOL_TOP + VOL_H - PAD.top} fill={CLOSED_FILL} />
+                  {v1 - v0 >= 24 ? (
+                    <text x={(v0 + v1) / 2} y={PAD.top + 11} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#6C757D">
                       휴장
                     </text>
                   ) : null}
                 </g>
-              ) : null,
-            )}
+              );
+            })}
             {visible.map(({ r, i }) =>
               !r.future && r.volumeKg != null ? (
                 <rect key={`v-${i}`} x={xOf(i) - barW / 2} y={VOL_TOP + VOL_H - volH(r.volumeKg)} width={barW} height={volH(r.volumeKg)} rx={1.5} fill={VOL_FILL} />
@@ -636,9 +684,33 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
                 <rect x={xOf(recIdx) - 5} y={yOf(kg(rows[recIdx]!.median)!) - 5} width={10} height={10} transform={`rotate(45 ${xOf(recIdx)} ${yOf(kg(rows[recIdx]!.median)!)})`} fill={REC} stroke="#fff" strokeWidth={1.5} />
               </g>
             ) : null}
+            {/* 최고(빨강)·최저(파랑) 예상가 점: 극값 날짜(동률 포함) median의 정확한 좌표 */}
+            {visible.map(({ r, i }) => {
+              if (!r.future || r.median == null || !inPlot(i)) return null;
+              const isMax = maxSet.has(r.date);
+              const isMin = minSet.has(r.date);
+              if (!isMax && !isMin) return null;
+              const color = extrema?.same ? "#495057" : isMax ? UP : DOWN;
+              const cx = xOf(i);
+              const cy = yOf(kg(r.median)!);
+              const inner = hasInner(r);
+              const focused = focusIdx === i;
+              return inner || focused ? (
+                <circle key={`ex-${i}`} cx={cx} cy={cy} r={focused && inner ? 11.5 : 8.5} fill="none" stroke={color} strokeWidth={2} />
+              ) : (
+                <circle key={`ex-${i}`} cx={cx} cy={cy} r={4.5} fill={color} stroke="#fff" strokeWidth={1.5} />
+              );
+            })}
             {/* 선택점: 실제가/median의 정확한 좌표에만 (휴장·미제공은 보조선만) */}
             {focusIn && focusPrice != null ? (
-              <circle cx={xOf(focusIdx!)} cy={yOf(focusPrice)} r={focusIdx === recIdx ? 8 : 5} fill={focusIdx === recIdx ? "none" : "#fff"} stroke={FOCUS} strokeWidth={2} />
+              <circle
+                cx={xOf(focusIdx!)}
+                cy={yOf(focusPrice)}
+                r={focusRow && hasInner(focusRow) ? 8 : 5}
+                fill={focusRow && hasInner(focusRow) ? "none" : "#fff"}
+                stroke={FOCUS}
+                strokeWidth={2}
+              />
             ) : null}
           </g>
 
@@ -655,15 +727,9 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
             </g>
           ) : null}
 
-          {extremaLabels.map((l) => {
-            const px = xOf(l.i);
-            const py = yOf(kg(l.below ? extrema!.min.value : extrema!.max.value)!);
-            // 아래/위 공간이 부족하면 반대쪽에 둔다 (데이터 좌표는 옮기지 않음)
-            let ly = l.below ? py + 20 : py - 20;
-            if (!l.below && ly < PAD.top + 6) ly = py + 20;
-            if (l.below && ly > PAD.top + plotH - 4) ly = py - 20;
-            return <Callout key={l.key} x={px} y={ly} pointY={py} text={l.text} color={l.color} minX={PAD.left} maxX={PAD.left + plotW} />;
-          })}
+          {placedLabels.map((l) => (
+            <Callout key={l.key} box={l} point={l.px != null && l.py != null ? { x: l.px, y: l.py } : null} text={l.text} color={l.color} />
+          ))}
 
           {xTicks.map((i) =>
             focusIn && Math.abs(xOf(i) - clamp(xOf(focusIdx!), PAD.left + 18, PAD.left + plotW - 18)) < 42 ? null : (
@@ -683,18 +749,45 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
             </text>
           ) : null}
         </svg>
+        {/* 최고·최저 라벨과 점을 실행 가능한 버튼으로 (차트 드래그·탭 제스처와 분리) */}
+        {placedLabels.map((l) => (
+          <button
+            key={`exb-${l.key}`}
+            type="button"
+            aria-label={`${l.aria}, ${mdDow(l.date)} 선택`}
+            onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+            onClick={() => selectExtreme(l.i)}
+            className="absolute z-[5] rounded-md bg-transparent focus-visible:outline-2 focus-visible:outline-[#2E9E6B]"
+            style={{ left: l.left - 4, top: l.y - 20, width: l.w + 8, height: 40 }}
+          />
+        ))}
+        {visible.map(({ r, i }) =>
+          r.future && r.median != null && inPlot(i) && (maxSet.has(r.date) || minSet.has(r.date)) ? (
+            <button
+              key={`exd-${i}`}
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => selectExtreme(i)}
+              className="absolute z-[5] rounded-full bg-transparent"
+              style={{ left: xOf(i) - 16, top: yOf(kg(r.median)!) - 16, width: 32, height: 32 }}
+            />
+          ) : null,
+        )}
         {tipNode}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2">
         <Legend kind="solid" color={ACTUAL} label="실제 시세" />
         <Legend kind="dash" color={PRED} label="예상 시세" />
-        <Legend kind="bar" color={BAND_FILL} label="50% 예측 범위" />
+        <Legend kind="bar" color={BAND_FILL} label="90% 예측 범위" />
         {hasClosed ? <Legend kind="bar" color="rgba(173,181,189,0.35)" label="휴장" /> : null}
         {turning.length ? <Legend kind="dot" color={TURN} label="전환점" /> : null}
         {recommendedDate ? <Legend kind="diamond" color={REC} label="추천일" /> : null}
       </div>
-      <p className="mt-1.5 text-meta leading-snug text-[#6C757D]">예측 범위는 AI가 추정한 50% 가격 구간(하한~상한)이에요. 가격은 원/kg 기준이며 실제 가격과 다를 수 있어요.</p>
+      <p className="mt-1.5 text-meta leading-snug text-[#6C757D]">90% 예측 범위는 AI가 추정한 가격 구간(하한~상한)이에요. 실제 가격은 이 범위를 벗어날 수 있고, 가격은 원/kg 기준이에요.</p>
     </div>
   );
 }
@@ -731,14 +824,19 @@ function Legend({ kind, color, label }: { kind: "solid" | "dash" | "bar" | "dot"
   );
 }
 
-function Callout({ x, y, pointY, text, color, minX, maxX }: { x: number; y: number; pointY: number; text: string; color: string; minX: number; maxX: number }) {
-  // 한글은 넓게, 숫자·기호는 좁게 폭을 잡는다
+/** 라벨 상자 위치: 한글은 넓게, 숫자·기호는 좁게 폭을 잡고 플롯 안으로 가둔다 */
+function calloutBox(text: string, x: number, y: number, minX: number, maxX: number) {
   const w = [...text].reduce((n, ch) => n + (/[가-힣]/.test(ch) ? 10.5 : 6), 0) + 12;
-  const cx = clamp(x, minX + w / 2, maxX - w / 2);
+  const cx = clamp(x, minX + w / 2, Math.max(minX + w / 2, maxX - w / 2));
+  return { w, cx, left: cx - w / 2, y };
+}
+
+function Callout({ box, point, text, color }: { box: { w: number; cx: number; left: number; y: number }; point: { x: number; y: number } | null; text: string; color: string }) {
+  const { w, cx, y } = box;
   return (
     <g style={{ pointerEvents: "none" }}>
-      {/* 라벨이 실제 지점에서 밀려나면 지점까지 보조 연결선 */}
-      <line x1={x} y1={pointY} x2={clamp(x, cx - w / 2 + 4, cx + w / 2 - 4)} y2={y + (y < pointY ? 8.5 : -8.5)} stroke={color} strokeWidth={1} strokeOpacity={0.6} />
+      {/* 라벨과 실제 지점을 가는 연결선으로 (뷰 밖 고정 라벨은 연결선 없음) */}
+      {point ? <line x1={point.x} y1={point.y} x2={clamp(point.x, cx - w / 2 + 4, cx + w / 2 - 4)} y2={y + (y < point.y ? 8.5 : -8.5)} stroke={color} strokeWidth={1} strokeOpacity={0.7} /> : null}
       <rect x={cx - w / 2} y={y - 8.5} width={w} height={17} rx={5} fill="#fff" stroke={color} strokeWidth={1} />
       <text x={cx} y={y + 4} textAnchor="middle" fontSize={10} fontWeight={800} fill={color}>
         {text}

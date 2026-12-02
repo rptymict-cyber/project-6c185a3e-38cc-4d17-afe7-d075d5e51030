@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { LoadMoreButton, LIST_PAGE_SIZE } from "@/components/common/LoadMoreButton";
 import { repository, useTildaData, loadTilda } from "@/features/prediction/data/source";
 import { buildRecentPrice } from "@/features/prediction/data/recentPrice";
-import { formatKgPrice, formatPct, formatWon, pricePerKg } from "@/features/prediction/data/calc";
+import { formatKgPrice, formatPct, formatPrice, formatSignedPrice, formatWon, pricePerKg } from "@/features/prediction/data/calc";
 import { dowOf, korMonthDay, mdDow } from "@/features/prediction/data/dates";
 import { StateNotice } from "@/features/prediction/components/shared";
 import { currentHistoryIndex, marketBackAction } from "@/features/prediction/returnState";
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/prediction_/recent-price")({
   }),
 });
 
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${formatKgPrice(Math.abs(v))}`;
+const signed = (v: number) => formatSignedPrice(v);
 const volumeText = (v: number | null) => (v == null ? "—" : `${formatKgPrice(v)}kg`);
 
 function RecentPricePage() {
@@ -106,7 +106,7 @@ function RecentPricePage() {
                 <div className="mt-2 flex flex-wrap items-baseline gap-x-1 tabular-nums">
                   {view.latestKg != null ? (
                     <>
-                      <span className="text-heading font-black text-foreground">{formatKgPrice(view.latestKg)}</span>
+                      <span className="text-heading font-black text-foreground">{formatPrice(view.latestKg)}</span>
                       <span className="text-body font-bold text-foreground">원/kg</span>
                     </>
                   ) : (
@@ -148,7 +148,7 @@ function RecentPricePage() {
                     <li key={r.trade_date} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 border-b border-[#F1F3F5] py-2.5 text-caption tabular-nums">
                       <span className="text-[#495057]">{mdDow(r.trade_date)}</span>
                       <span className="text-right font-semibold text-foreground">
-                        {view.unitKg != null ? formatKgPrice(pricePerKg(r.actual_avg_price, view.unitKg)) : formatWon(r.actual_avg_price)}
+                        {view.unitKg != null ? formatPrice(pricePerKg(r.actual_avg_price, view.unitKg)) : formatWon(r.actual_avg_price)}
                       </span>
                       <span className="min-w-[88px] text-right text-[#495057]">{volumeText(r.trade_volume_kg)}</span>
                     </li>

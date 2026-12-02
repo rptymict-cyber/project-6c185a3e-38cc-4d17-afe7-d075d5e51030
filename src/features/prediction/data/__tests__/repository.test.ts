@@ -100,10 +100,12 @@ describe("가락 사과 7일 (SQL 검증값)", () => {
     expect(totalAmount(28936, 100, d.unitKg)).toBe(289360);
     expect(d.axis).toEqual(s.axis);
   });
-  it("11/16 median 29,778 · price_50 [28128,31525] · price_90 보존", () => {
+  it("11/16 median 29,778 · 화면 범위는 price_90 [25910,34224] · 원본 price_50 보존", () => {
     const x = buildPredictionScreen({ ...base, selectedDate: "2026-11-16" }, repo, T);
-    expect(x.selectedDay).toEqual({ kind: "forecast", median: 29778, p50: [28128, 31525] });
-    expect(x.prediction?.daily_predictions.find((d) => d.date === "2026-11-16")?.price_90).toEqual([25910, 34224]);
+    expect(x.selectedDay).toEqual({ kind: "forecast", median: 29778, p90: [25910, 34224] });
+    const raw = x.prediction?.daily_predictions.find((d) => d.date === "2026-11-16");
+    expect(raw?.price_90).toEqual([25910, 34224]);
+    expect(raw?.price_50).toEqual([28128, 31525]);
     expect(x.recState.kind === "ok" && x.recState.date).toBe("2026-11-18");
   });
   it("11/22는 휴장 · 세 가격 null", () => {

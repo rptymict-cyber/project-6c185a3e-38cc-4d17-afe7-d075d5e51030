@@ -25,7 +25,7 @@ describe("차트 축: 휴장·누락·거래량 (개발 fixture)", () => {
     expect(by["2026-11-11"]!.actual).toBeNull();
     expect(by["2026-11-13"]!.status).toBe("closed"); // 미래는 is_market_closed
     expect(by["2026-11-13"]!.median).toBeNull();
-    expect(by["2026-11-13"]!.p50).toBeNull();
+    expect(by["2026-11-13"]!.p90).toBeNull();
   });
   it("거래량: 실제 0은 0, null은 null, 미래는 없음", () => {
     expect(by["2026-11-10"]!.volumeKg).toBe(0);
@@ -41,7 +41,7 @@ const fut = (date: string, median: number | null, status: AxisRow["status"] = me
   actual: null,
   volumeKg: null,
   median,
-  p50: null,
+  p90: null,
   turning: null,
   isTurning: false,
 });
@@ -70,8 +70,8 @@ describe("차트 최고·최저 (예측 묶음 전체 유효 median)", () => {
     const r = Object.fromEntries(s.axis.map((x) => [x.date, x]));
     expect([one(pricePerKg(r["2026-11-13"]!.actual, s.unitKg)), r["2026-11-13"]!.volumeKg]).toEqual([3053.2, 168469]);
     expect(one(pricePerKg(r["2026-11-19"]!.median, s.unitKg))).toBe(2989);
-    expect(r["2026-11-19"]!.p50?.map((v) => one(pricePerKg(v, s.unitKg)))).toEqual([2799.4, 3191.5]);
-    expect([r["2026-11-22"]!.status, r["2026-11-22"]!.median, r["2026-11-22"]!.p50]).toEqual(["closed", null, null]);
+    expect(r["2026-11-19"]!.p90?.map((v) => one(pricePerKg(v, s.unitKg)))).toEqual([2547.2, 3507.5]);
+    expect([r["2026-11-22"]!.status, r["2026-11-22"]!.median, r["2026-11-22"]!.p90]).toEqual(["closed", null, null]);
     // 관점 변경은 예측선을 바꾸지 않는다
     const w = buildPredictionScreen(
       { viewpoint: "wholesaler", cropId: ID.apple, marketId: ID.garak, horizon: 7, quantityKg: 100, selectedDate: null, compareMarketIds: [], compareDates: null },

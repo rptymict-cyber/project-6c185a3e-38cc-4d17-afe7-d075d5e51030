@@ -3,7 +3,10 @@ import {
   changePct,
   compareCell,
   compareDateAvailability,
+  closedRuns,
   formatKgPrice,
+  formatPrice,
+  formatSignedPrice,
   homeWeightedAverage,
   initialCompareDates,
   latestActualChange,
@@ -45,6 +48,31 @@ const pred = (daily: PredictionRow["daily_predictions"], base = "2026-11-15"): P
   trend_summary: null,
   created_at: null,
   updated_at: null,
+});
+
+describe("가격 표시 (표시 단계에서만 정수 반올림)", () => {
+  it("2,992.7원/kg → 2,993, 차액은 부호 유지", () => {
+    expect(formatPrice(2992.7)).toBe("2,993");
+    expect(formatPrice(2893.4)).toBe("2,893");
+    expect(formatPrice(null)).toBe("—");
+    expect(formatSignedPrice(29.4)).toBe("+29");
+    expect(formatSignedPrice(-1234.6)).toBe("-1,235");
+    expect(formatSignedPrice(-0.3)).toBe("0");
+  });
+  it("수량·거래량 포맷은 반올림하지 않는다", () => {
+    expect(formatKgPrice(70890.5)).toBe("70,890.5");
+  });
+});
+
+describe("연속 휴장 구간", () => {
+  it("이웃한 휴장만 한 구간으로, 떨어진 휴장은 따로", () => {
+    const st = (x: string) => ({ status: x as "closed" | "actual" });
+    expect(closedRuns(["actual", "closed", "closed", "closed", "actual", "closed", "actual", "closed"].map(st))).toEqual([
+      [1, 3],
+      [5, 5],
+      [7, 7],
+    ]);
+  });
 });
 
 describe("kg 환산과 총액", () => {
@@ -128,7 +156,7 @@ describe("연속 달력 축", () => {
     expect(s["2026-11-16"]).toBe("forecast");
     expect(s["2026-11-17"]).toBe("forecast");
     expect(s["2026-11-22"]).toBe("closed");
-    expect(rows.find((r) => r.date === "2026-11-16")!.p50).toEqual([28128, 31525]);
+    expect(rows.find((r) => r.date === "2026-11-16")!.p90).toEqual(APPLE_GARAK_7.daily_predictions.find((d) => d.date === "2026-11-16")!.price_90);
     expect(rows.find((r) => r.date === "2026-11-14")!.volumeKg).toBeNull();
   });
 });

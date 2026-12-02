@@ -9,10 +9,10 @@ export const Route = createFileRoute("/prediction/sheet/range")({
   component: RangeRoute,
   head: () => ({
     meta: [
-      { title: "예측 범위 — AI 시세 예측 · AGDICT" },
-      { name: "description", content: "선택한 날짜의 예측 범위 상한·예상 시세·하한" },
-      { property: "og:title", content: "예측 범위 — AI 시세 예측 · AGDICT" },
-      { property: "og:description", content: "선택한 날짜의 예측 범위 상한·예상 시세·하한" },
+      { title: "90% 예측 범위 — AI 시세 예측 · AGDICT" },
+      { name: "description", content: "선택한 날짜의 90% 예측 범위 상한·예상 시세·하한" },
+      { property: "og:title", content: "90% 예측 범위 — AI 시세 예측 · AGDICT" },
+      { property: "og:description", content: "선택한 날짜의 90% 예측 범위 상한·예상 시세·하한" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
