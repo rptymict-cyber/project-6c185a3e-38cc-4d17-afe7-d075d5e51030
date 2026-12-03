@@ -1,7 +1,7 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { AxisRow, TurningPoint } from "../data/calc";
-import { axisExtrema, closedRuns, formatPrice, pricePerKg, TURNING_LABEL } from "../data/calc";
-import { md, mdDow } from "../data/dates";
+import { axisExtrema, closedRuns, formatPrice, pricePerKg, turningLabel } from "../data/calc";
+import { korMonthDay, md, mdDow } from "../data/dates";
 
 /**
  * 가격 예측 차트 — 연속 달력 날짜 축.
@@ -12,7 +12,8 @@ import { md, mdDow } from "../data/dates";
  * - 최고·최저 예상가: 예측 묶음 전체 유효 median 극값 날짜의 중앙선 좌표에 점, 라벨·점 실행 시 그 날짜 선택(뷰 밖이면 이동).
  * - 거래량: 가격 아래 별도 영역(같은 날짜축·확대/이동 공유), 실제 trade_volume_kg만, 자기 영역에서만 높이 정규화.
  * - 핀치·휠 = 확대/축소, 드래그 = 이동, 키보드 ←/→ 날짜 이동 · Enter 선택 · +/- 확대.
- * - 선택은 index가 아닌 date로 연결한다.
+ * - 흐름 변화(원본 전환점): 모두 작은 금색 점, 상시 글자 없음. 선택된 점만 링+"반등/조정/흐름 변화 예상" 문구.
+ * - 선택은 index가 아닌 date로 연결한다. 목록 등 바깥에서는 ref의 focusDate(date)로 같은 선택을 연다.
  */
 
 const MAX_PAST_DAYS = 90;
@@ -101,11 +102,17 @@ export interface PredictionChartProps {
    * 날짜 선택·관점·수량·비교 조건 변경으로는 초기화하지 않는다.
    */
   resetKey: string;
+  ref?: Ref<PredictionChartHandle>;
+}
+
+export interface PredictionChartHandle {
+  /** 차트 점을 누른 것과 같은 선택(보조선·툴팁·선택일). 뷰 밖이면 배율은 그대로 두고 그 날짜가 보이게 이동만 */
+  focusDate: (date: string) => void;
 }
 
 type Tip = { i: number; kind: "price" | "vol" };
 
-function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedDate, turning, onSelectDate, resetKey }: PredictionChartProps) {
+function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedDate, turning, onSelectDate, resetKey, ref }: PredictionChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(340);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -338,6 +345,13 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     if (!inPlot(i)) setWin(fix({ span: win.span, start: i - Math.floor(win.span / 2) }));
     choose(i, "price");
   };
+  // 목록 행 선택: 같은 날짜를 차트에서 누른 것과 동일하게 (화면 스크롤은 하지 않음)
+  useImperativeHandle(ref, () => ({
+    focusDate: (date: string) => {
+      const i = idxOf.get(date);
+      if (i != null) selectExtreme(i);
+    },
+  }));
 
   const tapAt = (cx: number, cy: number) => {
     const [x, y] = localXY(cx, cy) as [number, number];
@@ -471,7 +485,8 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
     }
     // 실제 날짜만 거래량 (미래 거래량은 만들지 않음)
     if (!r.future) lines.push(<TipRow key="v" label="거래량" value={r.volumeKg == null ? "정보 없음" : kgVol(r.volumeKg)} />);
-    if (t) lines.push(<div key="t" className="mt-0.5 font-bold text-[#F5D565]">전환점 · {t.type ? TURNING_LABEL[t.type] : "유형 미제공"}</div>);
+    // 흐름 변화 안내: 원본 날짜에 "전후"를 붙여 위 가격 조회 날짜(11/20(금))와 구분
+    if (t && r.status === "forecast") lines.push(<div key="t" className="mt-0.5 font-bold text-[#F5D565]">{korMonthDay(r.date)} 전후 {turningLabel(t.type)}</div>);
     if (r.date === recommendedDate) lines.push(<div key="rec" className="mt-0.5 font-bold text-[#A6F0CB]">추천일</div>);
     if (tip.kind === "vol") y = VOL_TOP;
     // 좁은 폭에서도 "3,191.5원/kg"가 숫자·단위 사이에서 줄바꿈되지 않도록 행은 nowrap, 폭은 차트 안에서만
@@ -495,7 +510,6 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
   const focusRow = focusIdx != null ? rows[focusIdx] : undefined;
   const focusPrice = focusRow ? kg(focusRow.future ? focusRow.median : focusRow.actual) : null;
   const focusIn = focusIdx != null && inPlot(focusIdx);
-  let lastLabelX = -Infinity;
 
   // 보이는 날짜 배지: 실제 플롯 안에 들어온 첫/마지막 날짜
   const firstVis = clamp(Math.ceil(win.start - 1e-6), 0, total - 1);
@@ -540,8 +554,18 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
       ? `예측 기간 최고·최저 예상가 동일 ${priceText(extrema.max.value)}`
       : `예측 기간 최고 예상가 ${priceText(extrema.max.value)} (${extrema.max.dates.map(md).join(", ")}${extrema.max.dates.length > 1 ? " 동률" : ""}), 최저 예상가 ${priceText(extrema.min.value)} (${extrema.min.dates.map(md).join(", ")}${extrema.min.dates.length > 1 ? " 동률" : ""})`
     : "";
-  // 겹침 구분: 추천 다이아몬드·전환점이 있는 날짜는 극값을 바깥 링으로, 선택된 날짜면 선택 링 바깥에 한 겹 더
-  const hasInner = (r: AxisRow) => r.date === recommendedDate || turnByDate.has(r.date);
+  // 겹침 구분(안쪽→바깥): 추천 다이아몬드 또는 금색 점 → (둘 다면) 금색 링 → 선택 링 → 최고·최저 링
+  const rings = (r: AxisRow, focused: boolean) => {
+    const isRec = r.date === recommendedDate;
+    const isTurn = turnByDate.has(r.date);
+    let edge = isRec ? 7 : isTurn ? 3.5 : 0;
+    const inner = edge > 0;
+    const turnRing = isRec && isTurn ? (edge += 3) : null;
+    const sel = focused && inner ? (edge += 3) : null;
+    const ex = inner || focused ? Math.max(edge, 5) + 3 : null;
+    return { inner, turnRing, sel, ex };
+  };
+  const focusTurn = focusIdx != null && focusIn && focusRow?.status === "forecast" ? turnByDate.get(focusRow.date) : undefined;
 
   const hasClosed = rows.some((r) => r.status === "closed");
 
@@ -659,29 +683,19 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
               ),
             )}
 
-            {/* 전환점: 모든 제공 전환점에 보조 마커, 텍스트는 날짜순 앞 4개 */}
+            {/* 흐름 변화: 원본 날짜의 중앙 예상가 위에 작은 금색 점 (상시 글자 없음) */}
             {turning.map((t) => {
               const i = idxOf.get(t.date);
               const r = i != null ? rows[i] : undefined;
-              if (i == null || !r || r.median == null) return null;
-              const cx = xOf(i);
-              const cy = yOf(kg(r.median)!);
-              const showLabel = t.labeled && cx - lastLabelX > 34;
-              if (showLabel) lastLabelX = cx;
-              return (
-                <g key={`t-${t.date}`}>
-                  <circle cx={cx} cy={cy} r={4} fill={TURN} stroke="#fff" strokeWidth={1.5} />
-                  {showLabel ? (
-                    <text x={cx} y={cy - 9} textAnchor="middle" fontSize={10} fontWeight={800} fill="#8A6D0B">
-                      {t.type ? TURNING_LABEL[t.type] : "전환"}
-                    </text>
-                  ) : null}
-                </g>
-              );
+              if (i == null || !r || r.status !== "forecast" || r.median == null) return null;
+              return <circle key={`t-${t.date}`} cx={xOf(i)} cy={yOf(kg(r.median)!)} r={3.5} fill={TURN} stroke="#fff" strokeWidth={1.2} />;
             })}
             {recIdx != null && rows[recIdx]?.median != null ? (
               <g>
                 <rect x={xOf(recIdx) - 5} y={yOf(kg(rows[recIdx]!.median)!) - 5} width={10} height={10} transform={`rotate(45 ${xOf(recIdx)} ${yOf(kg(rows[recIdx]!.median)!)})`} fill={REC} stroke="#fff" strokeWidth={1.5} />
+                {rings(rows[recIdx]!, false).turnRing != null ? (
+                  <circle cx={xOf(recIdx)} cy={yOf(kg(rows[recIdx]!.median)!)} r={rings(rows[recIdx]!, false).turnRing!} fill="none" stroke={TURN} strokeWidth={2} />
+                ) : null}
               </g>
             ) : null}
             {/* 최고(빨강)·최저(파랑) 예상가 점: 극값 날짜(동률 포함) median의 정확한 좌표 */}
@@ -693,24 +707,39 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
               const color = extrema?.same ? "#495057" : isMax ? UP : DOWN;
               const cx = xOf(i);
               const cy = yOf(kg(r.median)!);
-              const inner = hasInner(r);
-              const focused = focusIdx === i;
-              return inner || focused ? (
-                <circle key={`ex-${i}`} cx={cx} cy={cy} r={focused && inner ? 11.5 : 8.5} fill="none" stroke={color} strokeWidth={2} />
+              const ring = rings(r, focusIdx === i).ex;
+              return ring != null ? (
+                <circle key={`ex-${i}`} cx={cx} cy={cy} r={ring} fill="none" stroke={color} strokeWidth={2} />
               ) : (
                 <circle key={`ex-${i}`} cx={cx} cy={cy} r={4.5} fill={color} stroke="#fff" strokeWidth={1.5} />
               );
             })}
             {/* 선택점: 실제가/median의 정확한 좌표에만 (휴장·미제공은 보조선만) */}
-            {focusIn && focusPrice != null ? (
+            {focusIn && focusPrice != null && focusRow ? (
               <circle
                 cx={xOf(focusIdx!)}
                 cy={yOf(focusPrice)}
-                r={focusRow && hasInner(focusRow) ? 8 : 5}
-                fill={focusRow && hasInner(focusRow) ? "none" : "#fff"}
+                r={rings(focusRow, true).sel ?? 5}
+                fill={rings(focusRow, true).inner ? "none" : "#fff"}
                 stroke={FOCUS}
                 strokeWidth={2}
               />
+            ) : null}
+            {/* 선택된 흐름 변화만 문구. 같은 날짜에 최고·최저 라벨이 있으면 겹치지 않게 생략(툴팁에서 함께 확인) */}
+            {focusTurn && focusPrice != null && !placedLabels.some((l) => l.i === focusIdx && l.pinned == null) ? (
+              <text
+                x={clamp(xOf(focusIdx!), PAD.left + 30, PAD.left + plotW - 30)}
+                y={Math.max(PAD.top - 2, yOf(focusPrice) - (rings(focusRow!, true).sel ?? 5) - (maxSet.has(focusRow!.date) || minSet.has(focusRow!.date) ? 9 : 6))}
+                textAnchor="middle"
+                fontSize={10}
+                fontWeight={800}
+                fill="#8A6D0B"
+                stroke="#fff"
+                strokeWidth={3}
+                paintOrder="stroke"
+              >
+                {turningLabel(focusTurn.type)}
+              </text>
             ) : null}
           </g>
 
@@ -784,7 +813,7 @@ function PredictionChartBase({ rows, unitKg, horizon, selectedDate, recommendedD
         <Legend kind="dash" color={PRED} label="예상 시세" />
         <Legend kind="bar" color={BAND_FILL} label="90% 예측 범위" />
         {hasClosed ? <Legend kind="bar" color="rgba(173,181,189,0.35)" label="휴장" /> : null}
-        {turning.length ? <Legend kind="dot" color={TURN} label="전환점" /> : null}
+        {turning.length ? <Legend kind="dot" color={TURN} label="흐름 변화" /> : null}
         {recommendedDate ? <Legend kind="diamond" color={REC} label="추천일" /> : null}
       </div>
       <p className="mt-1.5 text-meta leading-snug text-[#6C757D]">90% 예측 범위는 AI가 추정한 가격 구간(하한~상한)이에요. 실제 가격은 이 범위를 벗어날 수 있고, 가격은 원/kg 기준이에요.</p>

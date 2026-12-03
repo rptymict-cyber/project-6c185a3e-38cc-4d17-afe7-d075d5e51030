@@ -19,6 +19,7 @@ import {
   summarizeMedians,
   totalAmount,
   turningPoints,
+  turningLabel,
   validateQuantityKg,
   buildCalendarAxis,
   sourceUnitNotice,
@@ -179,15 +180,28 @@ describe("기간 요약", () => {
   });
 });
 
-describe("전환점", () => {
-  it("모든 전환점을 날짜순으로 두고 텍스트 라벨은 앞 4개만", () => {
+describe("흐름 변화(전환점)", () => {
+  it("원본 전환점 전체를 날짜순으로 두고 상위 N개로 줄이지 않는다", () => {
     const daily = ["21", "17", "19", "23", "25", "27"].map((d) =>
       day(`2026-11-${d}`, 1, { is_turning_point: true, turning_type: "REBOUND" }),
     );
     const t = turningPoints(daily);
     expect(t).toHaveLength(6);
-    expect(t.map((x) => x.date)[0]).toBe("2026-11-17");
-    expect(t.filter((x) => x.labeled)).toHaveLength(4);
+    expect(t.map((x) => x.date)).toEqual(["2026-11-17", "2026-11-19", "2026-11-21", "2026-11-23", "2026-11-25", "2026-11-27"]);
+  });
+  it("휴장·예상가 없는 날짜의 전환점은 다른 날짜로 옮기지 않고 제외한다", () => {
+    const t = turningPoints([
+      day("2026-11-17", 1, { is_turning_point: true, turning_type: "REBOUND" }),
+      day("2026-11-18", 1, { is_turning_point: true, turning_type: "ADJUSTMENT", is_market_closed: true }),
+      day("2026-11-19", null, { is_turning_point: true, turning_type: "ADJUSTMENT" }),
+      day("2026-11-20", 1),
+    ]);
+    expect(t).toEqual([{ date: "2026-11-17", type: "REBOUND" }]);
+  });
+  it("원본 유형만 문구로 쓰고, 유형이 없으면 방향을 만들지 않는다", () => {
+    expect(turningLabel("REBOUND")).toBe("반등 예상");
+    expect(turningLabel("ADJUSTMENT")).toBe("조정 예상");
+    expect(turningLabel(null)).toBe("흐름 변화 예상");
   });
 });
 

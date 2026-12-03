@@ -323,20 +323,26 @@ export function axisExtrema(rows: AxisRow[]): { max: { value: number; dates: str
 /* ───────────── 전환점 ───────────── */
 
 export const TURNING_LABEL: Record<TurningType, string> = { REBOUND: "반등", ADJUSTMENT: "조정" };
-export const TURNING_TEXT_LIMIT = 4;
 
 export interface TurningPoint {
   date: string;
   type: TurningType | null;
-  labeled: boolean;
 }
 
-/** 모든 제공 전환점(날짜순). 텍스트 라벨은 날짜순 앞 4개에만 붙인다 */
+/**
+ * 흐름 변화(원본 is_turning_point=true) 전체를 날짜순으로. 차트 점과 목록이 같은 집합을 쓴다.
+ * 휴장·예상가 없는 날짜는 그릴 위치가 없으므로 제외한다 (다른 날짜로 옮기거나 상위 N개를 고르지 않음).
+ */
 export function turningPoints(daily: DailyPrediction[]): TurningPoint[] {
   return daily
-    .filter((d) => d.is_turning_point)
+    .filter((d) => d.is_turning_point && !d.is_market_closed && d.median != null)
     .sort((a, b) => (a.date < b.date ? -1 : 1))
-    .map((d, i) => ({ date: d.date, type: d.turning_type, labeled: i < TURNING_TEXT_LIMIT }));
+    .map((d) => ({ date: d.date, type: d.turning_type }));
+}
+
+/** 원본 turning_type 그대로의 안내 문구. 유형이 없으면 방향을 만들지 않는다 */
+export function turningLabel(type: TurningType | null): string {
+  return type ? `${TURNING_LABEL[type]} 예상` : "흐름 변화 예상";
 }
 
 /* ───────────── 추천 ───────────── */

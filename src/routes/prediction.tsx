@@ -1,9 +1,9 @@
 import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AppHeader } from "@/components/app-header";
-import { PredictionChart } from "@/features/prediction/components/PredictionChart";
+import { PredictionChart, type PredictionChartHandle } from "@/features/prediction/components/PredictionChart";
 import { PredictionCompareCards } from "@/features/prediction/components/PredictionCompareCards";
 import { PredictionConditionGrid } from "@/features/prediction/components/PredictionConditionGrid";
 import { PredictionInsightCard } from "@/features/prediction/components/PredictionInsightCard";
@@ -61,6 +61,8 @@ function PredictionPage() {
   const screen = usePredictionScreen();
   const openSheet = useOpenSheet();
   const [linkError, setLinkError] = useState<string | null>(null);
+  // 예상 흐름 변화 목록 → 차트 선택(점·보조선·툴팁·선택일)을 같은 경로로 연다
+  const chartRef = useRef<PredictionChartHandle>(null);
   // '예측 준비 중' 시연 경로에서만 화면용 fixture를 끼우고, 벗어나면 원래 조건으로 되돌린다
   usePreparingPreviewLifecycle(useLocation({ select: (l) => l.pathname }));
 
@@ -111,6 +113,7 @@ function PredictionPage() {
   const recDate = screen.recState.kind === "ok" || screen.recState.kind === "noPrice" ? screen.recState.date : null;
   const quantityLabel = store.quantityKg != null ? `${formatKgPrice(store.quantityKg)}kg` : null;
   const screenState = comboState === "ready" ? "Default" : "Empty";
+  const chartKey = prediction ? `${prediction.prediction_id}:${market?.market_id ?? ""}:${store.horizon}` : "";
 
   return (
     <AppShell screenId="PRED-001_AI시세예측" screenState={screenState} header={<AppHeader title="AI 시세 예측" showRefresh={false} />}>
@@ -233,6 +236,7 @@ function PredictionPage() {
               <SectionBoundary name="가격 예측 차트">
                 <div>
                   <PredictionChart
+                    ref={chartRef}
                     rows={screen.axis}
                     unitKg={unitKg}
                     horizon={store.horizon}
@@ -240,7 +244,7 @@ function PredictionPage() {
                     recommendedDate={recDate}
                     turning={screen.turning}
                     onSelectDate={store.setSelectedDate}
-                    resetKey={`${prediction.prediction_id}:${market?.market_id ?? ""}:${store.horizon}`}
+                    resetKey={chartKey}
                   />
                 </div>
                 <SelectedDayCard
@@ -254,7 +258,7 @@ function PredictionPage() {
                   reflectedDate={prediction.actual_price_last_date}
                   onOpenRange={() => screen.selectedDate && openSheet("/prediction/sheet/range", { date: screen.selectedDate })}
                 />
-                <TurningPointList key={`${prediction.prediction_id}:${store.horizon}`} points={screen.turning} />
+                <TurningPointList key={chartKey} points={screen.turning} selectedDate={screen.selectedDate} onSelect={(date) => chartRef.current?.focusDate(date)} />
                 <div className="mt-5">
                   <PredictionScenarioCards
                     summary={screen.summary}
