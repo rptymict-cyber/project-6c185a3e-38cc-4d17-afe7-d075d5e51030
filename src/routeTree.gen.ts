@@ -43,6 +43,7 @@ import { Route as NotificationsSettingsNewRouteImport } from './routes/notificat
 import { Route as PredictionPreviewPreparingRouteImport } from './routes/prediction.preview.preparing'
 import { Route as PredictionSheetCompareDatesRouteImport } from './routes/prediction.sheet.compare-dates'
 import { Route as PredictionSheetCompareMarketsRouteImport } from './routes/prediction.sheet.compare-markets'
+import { Route as PredictionSheetConditionsRouteImport } from './routes/prediction.sheet.conditions'
 import { Route as PredictionSheetCropRouteImport } from './routes/prediction.sheet.crop'
 import { Route as PredictionSheetMarketRouteImport } from './routes/prediction.sheet.market'
 import { Route as PredictionSheetQuantityRouteImport } from './routes/prediction.sheet.quantity'
@@ -226,6 +227,12 @@ const PredictionSheetCompareMarketsRoute =
     path: '/sheet/compare-markets',
     getParentRoute: () => PredictionRoute,
   } as any)
+const PredictionSheetConditionsRoute =
+  PredictionSheetConditionsRouteImport.update({
+    id: '/sheet/conditions',
+    path: '/sheet/conditions',
+    getParentRoute: () => PredictionRoute,
+  } as any)
 const PredictionSheetCropRoute = PredictionSheetCropRouteImport.update({
   id: '/sheet/crop',
   path: '/sheet/crop',
@@ -291,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/conditions': typeof PredictionSheetConditionsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
   '/prediction/sheet/market': typeof PredictionSheetMarketRoute
   '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
@@ -330,6 +338,7 @@ export interface FileRoutesByTo {
   '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/conditions': typeof PredictionSheetConditionsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
   '/prediction/sheet/market': typeof PredictionSheetMarketRoute
   '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
@@ -373,6 +382,7 @@ export interface FileRoutesById {
   '/prediction/preview/preparing': typeof PredictionPreviewPreparingRoute
   '/prediction/sheet/compare-dates': typeof PredictionSheetCompareDatesRoute
   '/prediction/sheet/compare-markets': typeof PredictionSheetCompareMarketsRoute
+  '/prediction/sheet/conditions': typeof PredictionSheetConditionsRoute
   '/prediction/sheet/crop': typeof PredictionSheetCropRoute
   '/prediction/sheet/market': typeof PredictionSheetMarketRoute
   '/prediction/sheet/quantity': typeof PredictionSheetQuantityRoute
@@ -417,6 +427,7 @@ export interface FileRouteTypes {
     | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/conditions'
     | '/prediction/sheet/crop'
     | '/prediction/sheet/market'
     | '/prediction/sheet/quantity'
@@ -456,6 +467,7 @@ export interface FileRouteTypes {
     | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/conditions'
     | '/prediction/sheet/crop'
     | '/prediction/sheet/market'
     | '/prediction/sheet/quantity'
@@ -498,6 +510,7 @@ export interface FileRouteTypes {
     | '/prediction/preview/preparing'
     | '/prediction/sheet/compare-dates'
     | '/prediction/sheet/compare-markets'
+    | '/prediction/sheet/conditions'
     | '/prediction/sheet/crop'
     | '/prediction/sheet/market'
     | '/prediction/sheet/quantity'
@@ -773,6 +786,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PredictionSheetCompareMarketsRouteImport
       parentRoute: typeof PredictionRoute
     }
+    '/prediction/sheet/conditions': {
+      id: '/prediction/sheet/conditions'
+      path: '/sheet/conditions'
+      fullPath: '/prediction/sheet/conditions'
+      preLoaderRoute: typeof PredictionSheetConditionsRouteImport
+      parentRoute: typeof PredictionRoute
+    }
     '/prediction/sheet/crop': {
       id: '/prediction/sheet/crop'
       path: '/sheet/crop'
@@ -874,6 +894,7 @@ interface PredictionRouteChildren {
   PredictionPreviewPreparingRoute: typeof PredictionPreviewPreparingRoute
   PredictionSheetCompareDatesRoute: typeof PredictionSheetCompareDatesRoute
   PredictionSheetCompareMarketsRoute: typeof PredictionSheetCompareMarketsRoute
+  PredictionSheetConditionsRoute: typeof PredictionSheetConditionsRoute
   PredictionSheetCropRoute: typeof PredictionSheetCropRoute
   PredictionSheetMarketRoute: typeof PredictionSheetMarketRoute
   PredictionSheetQuantityRoute: typeof PredictionSheetQuantityRoute
@@ -885,6 +906,7 @@ const PredictionRouteChildren: PredictionRouteChildren = {
   PredictionPreviewPreparingRoute: PredictionPreviewPreparingRoute,
   PredictionSheetCompareDatesRoute: PredictionSheetCompareDatesRoute,
   PredictionSheetCompareMarketsRoute: PredictionSheetCompareMarketsRoute,
+  PredictionSheetConditionsRoute: PredictionSheetConditionsRoute,
   PredictionSheetCropRoute: PredictionSheetCropRoute,
   PredictionSheetMarketRoute: PredictionSheetMarketRoute,
   PredictionSheetQuantityRoute: PredictionSheetQuantityRoute,

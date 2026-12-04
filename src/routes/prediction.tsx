@@ -149,9 +149,9 @@ function PredictionPage() {
           quantityHint={store.quantityNotice ? "수량을 다시 입력해주세요" : null}
           horizon={store.horizon}
           onHorizonChange={store.setHorizon}
-          onCropClick={() => openSheet("/prediction/sheet/crop")}
-          onMarketClick={() => openSheet("/prediction/sheet/market")}
-          onQuantityClick={() => openSheet("/prediction/sheet/quantity")}
+          onCropClick={() => openSheet("/prediction/sheet/conditions")}
+          onMarketClick={() => openSheet("/prediction/sheet/conditions")}
+          onQuantityClick={() => openSheet("/prediction/sheet/conditions")}
         />
 
         {/* 조건 아래에는 실제 prediction_base_date 한 줄만 (공개·적재 정보, 실제가·등락은 내부 로직으로만 유지) */}
@@ -194,7 +194,7 @@ function PredictionPage() {
             title="예측 미지원"
             description={`${crop?.crop_name} × ${market?.market_name} 조합은 AI 예측을 지원하지 않아요.`}
             action={
-              <button type="button" onClick={() => openSheet("/prediction/sheet/market")} className="h-10 rounded-lg bg-[#3A8A3A] px-4 text-caption font-bold text-white">
+              <button type="button" onClick={() => openSheet("/prediction/sheet/conditions")} className="h-10 rounded-lg bg-[#3A8A3A] px-4 text-caption font-bold text-white">
                 지원 시장 선택
               </button>
             }

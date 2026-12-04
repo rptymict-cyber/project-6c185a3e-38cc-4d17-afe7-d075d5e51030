@@ -6,9 +6,8 @@ import { DatePickerSheet } from "@/components/date-picker-sheet";
 import { usePredictionView } from "./usePredictionView";
 import { applyCropSelection, useCloseSheet, usePredictionScreen } from "./usePredictionScreen";
 import { repository, useTildaData } from "./data/source";
-import { PredictionCropSheet } from "./components/PredictionCropSheet";
-import { MarketPickerSheet } from "./components/MarketPickerSheet";
-import { QuantityPickerSheet } from "./components/QuantityPickerSheet";
+import { PredictionConditionsSheet } from "./components/PredictionConditionsSheet";
+import { marketPredictionStatus } from "./data/marketStatus";
 import { CompareMarketsSheet } from "./components/CompareMarketsSheet";
 import { PredictionRangeDetailSheet } from "./components/PredictionRangeDetailSheet";
 import { PredictionSheetFrame, SheetCloseButton } from "./components/PredictionSheetFrame";
@@ -21,61 +20,42 @@ function useOpenClose() {
   return { open: true, onOpenChange: (o: boolean) => !o && close(), close };
 }
 
-export function CropSheetRoute() {
+/**
+ * 조건 변경(기간·품목·도매시장·수량) 통합 시트. "적용"에서만 기존 확정 함수로 저장한다.
+ * 이전의 품목·도매시장·수량 개별 시트 경로도 같은 시트를 연다.
+ */
+export function ConditionsSheetRoute() {
   const { open, onOpenChange, close } = useOpenClose();
-  const cropId = usePredictionView((s) => s.cropId);
-  useTildaData();
+  const st = usePredictionView();
+  // 직접 진입 시 데이터가 준비되면 확정값으로 다시 초기화되도록 버전으로 key를 건다
+  const { version } = useTildaData();
+  const published = repository.getPublishedRelease()?.release_date ?? null;
   return (
-    <PredictionCropSheet
+    <PredictionConditionsSheet
+      key={version}
       open={open}
       onOpenChange={onOpenChange}
       crops={repository.listCrops()}
-      selectedCropId={cropId}
-      onSelect={(id) => {
-        applyCropSelection(id);
+      value={{ horizon: st.horizon, cropId: st.cropId, marketId: st.marketId }}
+      quantityKg={st.quantityKg}
+      quantityLabel={st.viewpoint === "farmer" ? "출하량" : "매입량"}
+      marketsFor={(cropId) => repository.listMarketsForCrop(cropId)}
+      statusFor={(option, horizon) => marketPredictionStatus(option, repository, horizon, published)}
+      onApply={(next) => {
+        // 시장을 먼저 확정하면 품목 변경 규칙(applyCropSelection)이 지원 조합으로 보고 시장을 다시 바꾸지 않는다
+        if (next.marketId && next.marketId !== st.marketId) st.setMarketId(next.marketId);
+        if (next.cropId && next.cropId !== st.cropId) applyCropSelection(next.cropId);
+        if (next.horizon !== st.horizon) st.setHorizon(next.horizon);
+        if (next.quantityKg !== st.quantityKg || st.quantityNotice) st.setQuantityKg(next.quantityKg);
         close();
       }}
     />
   );
 }
 
-export function MarketSheetRoute() {
-  const { open, onOpenChange, close } = useOpenClose();
-  const screen = usePredictionScreen();
-  const setMarketId = usePredictionView((s) => s.setMarketId);
-  return (
-    <MarketPickerSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      options={screen.marketOptions}
-      statuses={screen.marketStatuses}
-      cropName={screen.crop?.crop_name ?? null}
-      value={screen.market?.market_id ?? null}
-      onChange={(id) => {
-        setMarketId(id);
-        close();
-      }}
-    />
-  );
-}
-
-export function QuantitySheetRoute() {
-  const { open, onOpenChange, close } = useOpenClose();
-  const { quantityKg, quantityNotice, viewpoint, setQuantityKg } = usePredictionView();
-  return (
-    <QuantityPickerSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      value={quantityKg}
-      notice={quantityNotice}
-      heading={viewpoint === "farmer" ? "출하량" : "매입량"}
-      onChange={(kg) => {
-        setQuantityKg(kg);
-        close();
-      }}
-    />
-  );
-}
+export const CropSheetRoute = ConditionsSheetRoute;
+export const MarketSheetRoute = ConditionsSheetRoute;
+export const QuantitySheetRoute = ConditionsSheetRoute;
 
 export function RangeSheetRoute({ date }: { date?: string }) {
   const { open, onOpenChange } = useOpenClose();

@@ -65,6 +65,7 @@ export function applyCropSelection(cropId: string) {
 let openedFromParent = false;
 
 export type PredictionSheetPath =
+  | "/prediction/sheet/conditions"
   | "/prediction/sheet/crop"
   | "/prediction/sheet/quantity"
   | "/prediction/sheet/market"

@@ -6,6 +6,7 @@ screen-catalog.ts 파일은 프로젝트에 없어 이 표에 기록한다. DS S
 | 화면명 | 경로 | 전체 URL | 코드 data-screen-id |
 |---|---|---|---|
 | AI 시세 예측 | /prediction | https://green-market-watch.lovable.app/prediction | PRED-001_AI시세예측 (기존) |
+| 조건 변경 시트 (기간·품목·도매시장·수량 통합, 아래 3개 경로도 이 시트를 연다) | /prediction/sheet/conditions | https://green-market-watch.lovable.app/prediction/sheet/conditions | 부모 화면 위 시트 |
 | 예측 품목 선택 시트 | /prediction/sheet/crop | https://green-market-watch.lovable.app/prediction/sheet/crop | 부모 화면 위 시트 |
 | 출하량·매입량 입력 시트 | /prediction/sheet/quantity | https://green-market-watch.lovable.app/prediction/sheet/quantity | 부모 화면 위 시트 |
 | 예측 도매시장 선택 시트 | /prediction/sheet/market | https://green-market-watch.lovable.app/prediction/sheet/market | 부모 화면 위 시트 |
