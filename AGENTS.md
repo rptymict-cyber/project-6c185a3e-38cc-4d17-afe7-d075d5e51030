@@ -106,10 +106,7 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 - 선택·설정형 바텀시트의 임시 선택은 `BottomSheet.tsx`의 `useSheetDraft(open, committed)` + `SheetApplyButton`만 쓴다 — 시트마다 draft 초기화·취소 처리가 달라지지 않게.
 - 날씨·실시간 거래는 연결 플래그(`*_SOURCE_CONNECTED`)와 예시 모드(`*_EXAMPLE_MODE`)를 분리, 둘 다 false면 빈 상태 — 예시를 연동 완료로 보이지 않게.
 
-## 즐겨찾기 시세
+## 즐겨찾기·통계 수치
 
-- 즐겨찾기 화면의 가격·등락·거래량은 `src/features/favorites/favoriteQuote.ts`의 `resolveFavoriteQuote`만 쓴다 — 저장 당시 값·생성 예시값을 최신 시세처럼 보이지 않게 하고, ID 대응표(품목·시장)를 한 곳에서만 관리하기 위해.
-
-## 통계 수치
-
+- 즐겨찾기 가격·등락·거래량은 `src/features/favorites/favoriteQuote.ts`의 `resolveFavoriteQuote`만 쓴다 — 저장값·예시값이 최신 시세로 보이지 않게, ID 대응표를 한 곳에 두기 위해.
 - 통계 수치는 `src/features/statistics/statsData.ts`의 `buildStatsView`만 쓴다 — 근거 없는 집계·비교를 한 곳에서 비우기 위해.
