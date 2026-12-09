@@ -23,6 +23,21 @@ export function StatsDonut({
   const [active, setActive] = useState<number | null>(null);
   const total = items.reduce((s, d) => s + d.value, 0);
 
+  // 자료가 없으면 비율·합계를 만들지 않고 빈 그래프만 둔다
+  if (items.length === 0 || !(total > 0)) {
+    return (
+      <div className="rounded-[12px] border border-[#E9ECEF] bg-white p-3">
+        <h4 className="text-body font-bold text-foreground">{title}</h4>
+        <div className="mt-2 flex items-center gap-3">
+          <div className="grid h-[130px] w-[130px] shrink-0 place-items-center" aria-hidden>
+            <div className="h-[116px] w-[116px] rounded-full border-[22px] border-[#F1F3F5]" />
+          </div>
+          <p className="min-w-0 flex-1 text-caption text-[#868E96]">표시할 데이터가 없어요</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-[12px] border border-[#E9ECEF] bg-white p-3">
       <h4 className="text-body font-bold text-foreground">{title}</h4>

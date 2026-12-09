@@ -1,11 +1,14 @@
-import type { GradeRow } from "@/lib/mock/statistics-mock";
+import type { StatsGradeRow as GradeRow } from "@/features/statistics/statsData";
 
 export function StatsGradeBars({ rows }: { rows: GradeRow[] }) {
   const max = Math.max(...rows.map((r) => r.price), 1);
   return (
     <div className="rounded-[12px] border border-[#E9ECEF] bg-white p-3">
       <h4 className="text-body font-bold text-foreground">등급별 평균가</h4>
-      <ul className="mt-3 space-y-2.5">
+      {rows.length === 0 && (
+        <p className="mt-3 text-caption text-[#868E96]">표시할 데이터가 없어요</p>
+      )}
+      <ul className={rows.length === 0 ? "hidden" : "mt-3 space-y-2.5"}>
         {rows.map((r) => {
           const w = Math.max(6, Math.round((r.price / max) * 100));
           return (
@@ -19,7 +22,7 @@ export function StatsGradeBars({ rows }: { rows: GradeRow[] }) {
                   />
                 </div>
                 <span className="absolute left-2 top-1/2 -translate-y-1/2 text-meta font-bold text-white mix-blend-plus-lighter">
-                  {r.price.toLocaleString()}원/kg
+                  {Math.round(r.price).toLocaleString()}원/kg
                 </span>
               </div>
               <span className="w-12 shrink-0 text-right text-meta font-semibold tabular-nums text-[#6C757D]">
@@ -29,9 +32,6 @@ export function StatsGradeBars({ rows }: { rows: GradeRow[] }) {
           );
         })}
       </ul>
-      <p className="mt-3 text-meta leading-snug text-[#868E96]">
-        등급이 높을수록 단가가 높습니다. 실시간 경매 데이터의 등급 제공 여부는 확인이 필요합니다.
-      </p>
     </div>
   );
 }

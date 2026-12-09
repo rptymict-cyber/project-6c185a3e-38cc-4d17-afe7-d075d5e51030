@@ -4,15 +4,10 @@ import { ChevronDown } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { AppHeader } from "@/components/app-header";
 import { useStatistics, type PeriodMode } from "@/store/statistics";
-import {
-  CROPS,
-  buildSeries,
-  buildKpis,
-  getOriginShare,
-  getMarketShare,
-  getGradeAvg,
-  type CropId,
-} from "@/lib/mock/statistics-mock";
+import { CROPS, type CropId } from "@/lib/mock/statistics-mock";
+import { buildStatsView } from "@/features/statistics/statsData";
+import { repository, useTildaData } from "@/features/prediction/data/source";
+import { formatPrice } from "@/features/prediction/data/calc";
 import { StatsMarketSheet } from "@/components/statistics/StatsMarketSheet";
 import { StatsTrendChart } from "@/components/statistics/StatsTrendChart";
 import { StatsDonut } from "@/components/statistics/StatsDonut";
@@ -27,7 +22,7 @@ import {
 } from "@/lib/catalog-service";
 import { cn } from "@/lib/utils";
 
-// 카탈로그 품목명 → 통계 mock CropId 매핑.
+// 카탈로그 품목명 → 작물 카드 아이콘(이모지) 조회용. 수치 연결에는 쓰지 않는다.
 const ITEM_NAME_TO_CROP_ID: Record<string, CropId> = {
   "사과": "apple", "배": "pear", "포도": "grape", "감귤": "citrus",
   "배추": "cabbage", "상추": "lettuce", "얼갈이배추": "napa",
@@ -58,9 +53,14 @@ const PERIOD_TABS: { id: PeriodMode; label: string }[] = [
   { id: "year", label: "연도별" },
 ];
 
+function fmtDate(iso: string): string {
+  const [y = "", m = "", d = ""] = iso.split("-");
+  return `${y}.${m}.${d}`;
+}
+
 function StatisticsPage() {
-  const { crop, markets, period, setCrop, setMarkets, setPeriod } =
-    useStatistics();
+  const { markets, period, setMarkets, setPeriod } = useStatistics();
+  const { status: dataStatus, version } = useTildaData();
   const [marketOpen, setMarketOpen] = useState(false);
 
   // 공용 작물 선택 스토어(committed)를 SSOT로 사용.
@@ -81,25 +81,26 @@ function StatisticsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // committed 변경 시 통계 crop 동기화.
-  useEffect(() => {
-    if (!committed.itemId) return;
-    const item = getItemById(committed.itemId);
-    if (!item) return;
-    const mapped = ITEM_NAME_TO_CROP_ID[item.name];
-    if (mapped && mapped !== crop) setCrop(mapped);
-  }, [committed.itemId, crop, setCrop]);
-
-  const series = useMemo(
-    () => buildSeries(crop, markets, period),
-    [crop, markets, period],
+  // 수치는 현재 선택 조건(품목·품종·시장·기간·자료 버전)으로만 만든다. 이전 조건 값은 남기지 않는다.
+  const item = committed.itemId ? getItemById(committed.itemId) : undefined;
+  const stats = useMemo(
+    () =>
+      buildStatsView(dataStatus === "ready" ? repository : null, {
+        itemId: committed.itemId,
+        varietyId: committed.varietyId,
+        markets,
+        period,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [committed.itemId, committed.varietyId, markets, period, dataStatus, version],
   );
-  const kpis = useMemo(() => buildKpis(crop, period), [crop, period]);
-  const origin = useMemo(() => getOriginShare(crop), [crop]);
-  const marketShare = useMemo(() => getMarketShare(crop), [crop]);
-  const grades = useMemo(() => getGradeAvg(crop), [crop]);
-
-  const cropDef = CROPS[crop];
+  const cropEmoji = (item && CROPS[ITEM_NAME_TO_CROP_ID[item.name] as CropId]?.emoji) || "🌱";
+  const rangeLabel =
+    stats.firstDate && stats.lastDate
+      ? stats.firstDate === stats.lastDate
+        ? `${fmtDate(stats.lastDate)} 거래 기준`
+        : `${fmtDate(stats.firstDate)} ~ ${fmtDate(stats.lastDate)} 거래 기준`
+      : "—";
   const marketLabel =
     markets.length === 1
       ? markets[0]
@@ -120,17 +121,6 @@ function StatisticsPage() {
     return parts.join(" · ");
   }, [committed]);
 
-  // 헤드라인 평균가 (첫 시장 기준)
-  const headlinePrice = useMemo(() => {
-    if (!series.length) return 0;
-    const first = markets[0];
-    const sum = series.reduce(
-      (s, p) => s + (typeof p[first] === "number" ? (p[first] as number) : 0),
-      0,
-    );
-    return Math.round(sum / series.length);
-  }, [series, markets]);
-
   const varietyName =
     committed.varietyId && committed.varietyId !== "ALL" && committed.itemId
       ? getVarietyById(committed.itemId, committed.varietyId)?.name
@@ -142,7 +132,7 @@ function StatisticsPage() {
       <div className="sticky top-[52px] z-20 space-y-2.5 border-b border-[#E9ECEF] bg-white px-4 pb-3 pt-3">
         <div className="grid grid-cols-2 gap-2">
           <FullSelectCard
-            icon={<span className="text-subtitle leading-none">{cropDef.emoji}</span>}
+            icon={<span className="text-subtitle leading-none">{cropEmoji}</span>}
             label="작물"
             value={cropCardLabel}
             placeholder="작물 선택"
@@ -198,16 +188,16 @@ function StatisticsPage() {
         <section className="rounded-[16px] border border-[#EAECEF] bg-white p-4">
           {/* 1) 현재값 헤드라인 */}
           <div className="text-caption font-medium text-[#868E96]">
-            2026년 7월 중순 기준
+            {rangeLabel}
           </div>
           <div className="mt-1 text-body font-bold leading-snug text-foreground">
             <span className="text-[#3A8A3A]">
-              {cropDef.name}
+              {item?.name ?? ""}
               {varietyName ? ` ${varietyName}` : ""}
             </span>{" "}
             평균 가격은{" "}
             <span className="text-subtitle font-black text-foreground tabular-nums">
-              {headlinePrice.toLocaleString()}
+              {formatPrice(stats.headlineKgPrice)}
             </span>
             원 (kg당)
           </div>
@@ -222,29 +212,29 @@ function StatisticsPage() {
 
           {/* 3) 콤보 차트 + 4) 범례 (StatsTrendChart 내부에서 렌더) */}
           <div className="mt-2">
-            <StatsTrendChart points={series} marketIds={markets} />
+            <StatsTrendChart points={stats.points} marketIds={markets} />
           </div>
         </section>
 
         {/* 3-3 비교 KPI 그룹 카드 (기간 토글과 워딩 연동) */}
         <section className="mt-3">
-          <StatsKpiGroup kpis={kpis} />
+          <StatsKpiGroup kpis={stats.kpis} />
         </section>
 
 
         {/* 3-4 주산지 도넛 */}
         <div className="mt-4">
-          <StatsDonut title="주산지 비율 (광역)" data={origin} />
+          <StatsDonut title="주산지 비율 (광역)" data={stats.originShare} />
         </div>
 
         {/* 3-5 도매시장 도넛 */}
         <div className="mt-3">
-          <StatsDonut title="도매시장별 거래 비율" data={marketShare} />
+          <StatsDonut title="도매시장별 거래 비율" data={stats.marketShare} />
         </div>
 
         {/* 3-6 등급별 평균가 */}
         <div className="mt-3">
-          <StatsGradeBars rows={grades} />
+          <StatsGradeBars rows={stats.grades} />
         </div>
       </div>
 

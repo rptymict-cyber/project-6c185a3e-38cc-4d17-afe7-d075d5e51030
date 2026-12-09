@@ -1,4 +1,4 @@
-import type { Kpi } from "@/lib/mock/statistics-mock";
+import type { StatsKpi as Kpi } from "@/features/statistics/statsData";
 
 /**
  * 비교 KPI 그룹 카드. 3칸을 하나의 카드로 묶고 얇은 세로 구분선으로 나눔.
@@ -23,12 +23,11 @@ function KpiCell({ kpi }: { kpi: Kpi }) {
   const arrow = dir > 0 ? "▲" : dir < 0 ? "▼" : "—";
 
   const fmtPct = (p: number) => {
-    const abs = Math.abs(p);
-    return abs % 1 === 0 ? `${abs.toFixed(0)}%` : `${abs.toFixed(1)}%`;
+    return `${Math.abs(p).toFixed(1)}%`;
   };
   const pctText = has ? `${arrow}${fmtPct(kpi.pct!)}` : "—";
   const amountText = has
-    ? `${kpi.delta! > 0 ? "+" : kpi.delta! < 0 ? "−" : ""}${Math.abs(kpi.delta!).toLocaleString()}원`
+    ? `${kpi.delta! > 0 ? "+" : kpi.delta! < 0 ? "−" : ""}${Math.round(Math.abs(kpi.delta!)).toLocaleString()}원`
     : "—";
 
   return (
