@@ -10,10 +10,13 @@ import { BottomSheet, SheetApplyButton, SheetOptionRow, useSheetDraft } from "@/
 import { useCropSelection } from "@/store/cropSelection";
 import { getCategoryById, getItemById, getVarietyById } from "@/lib/catalog-service";
 import { MARKETS } from "@/lib/mock/markets";
-import { getMarketQuote } from "@/lib/mock/market-analysis";
 import { useFavoritePriceStore } from "@/features/favorites/favoriteStore";
 import { fromMarketQuote } from "@/features/favorites/favoriteMappers";
 import { defaultUnitFor, UNIT_OPTIONS } from "@/lib/units";
+import { resolveFavoriteQuote } from "@/features/favorites/favoriteQuote";
+import { repository, useTildaData } from "@/features/prediction/data/source";
+import { formatPrice } from "@/features/prediction/data/calc";
+import { korMonthDay } from "@/features/prediction/data/dates";
 
 const ALL_MARKET_ID = "all";
 const ALL_MARKET_NAME = "전체 시장";
@@ -30,12 +33,6 @@ export const Route = createFileRoute("/watchlist/add")({
     ],
   }),
 });
-
-function todayStr() {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 function WatchlistAddPage() {
   const navigate = useNavigate();
@@ -59,19 +56,16 @@ function WatchlistAddPage() {
 
   // 단위는 공통 SSOT 기준: 품목 기본 거래단위를 초기값으로, 사용자가 변경 가능
   const unit = unitOverride ?? defaultUnitFor(item?.name);
-  const date = todayStr();
+  const varietyId = item ? (variety?.id ?? `${item.id}:ALL`) : undefined;
 
+  // 선택 조건 그대로 실제 거래 자료를 조회한다 (전체 시장·대응 없는 조건은 다른 값으로 채우지 않음)
+  const { status: dataStatus, version } = useTildaData();
   const quote = useMemo(() => {
-    if (!item) return undefined;
-    const previewMarketId = marketId === ALL_MARKET_ID ? "seoul-garak" : marketId;
-    return getMarketQuote({
-      itemId: item.id,
-      varietyId: variety?.id ?? `${item.id}:ALL`,
-      marketId: previewMarketId,
-      unit,
-      date,
-    });
-  }, [item, variety, marketId, unit, date]);
+    if (!item || dataStatus !== "ready") return null;
+    return resolveFavoriteQuote(repository, { cropId: item.id, varietyId, marketId, unit });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item, varietyId, marketId, unit, dataStatus, version]);
+  const hasPrice = quote?.unitPrice != null && quote.kgPrice != null;
 
   const handlePickCrop = () => {
     navigate({
@@ -81,8 +75,13 @@ function WatchlistAddPage() {
   };
 
   const handleSave = () => {
-    if (!item || !quote) {
+    if (!item) {
       toast("먼저 품목을 선택해 주세요");
+      return;
+    }
+    if (dataStatus === "idle" || dataStatus === "loading") return;
+    if (!quote || !hasPrice) {
+      toast("선택한 조건의 시세가 없어요");
       return;
     }
     const payload = fromMarketQuote({
@@ -93,16 +92,24 @@ function WatchlistAddPage() {
       marketId,
       marketName,
       unit,
-      quote,
       isPredictable: false,
     });
-    addFavorite(payload);
+    // 저장 시점의 실제 조회값(반올림 전). 목록은 이 값을 쓰지 않고 진입할 때마다 다시 조회한다.
+    addFavorite({
+      ...payload,
+      ...(quote.unitPrice != null ? { price: quote.unitPrice } : {}),
+      ...(quote.kgPrice != null ? { kgPrice: quote.kgPrice } : {}),
+      ...(quote.changeRate != null ? { changeRate: quote.changeRate } : {}),
+      ...(quote.tradeDate != null ? { tradeDate: quote.tradeDate } : {}),
+      ...(quote.volumeTon != null ? { totalVolume: quote.volumeTon } : {}),
+    });
     toast.success("즐겨찾기에 추가되었어요");
     navigate({ to: "/watchlist" });
   };
 
-  const rising = (quote?.prevPct ?? 0) >= 0;
-  const flat = Math.abs(quote?.prevPct ?? 0) < 0.05;
+  const pct = quote?.changeRate ?? null;
+  const rising = (pct ?? 0) >= 0;
+  const flat = Math.abs(pct ?? 0) < 0.05;
 
   return (
     <AppShell screenId="FAV-002_즐겨찾기추가"
@@ -163,9 +170,6 @@ function WatchlistAddPage() {
             </div>
             <ChevronDown className="h-5 w-5 text-muted-foreground" />
           </button>
-          <p className="mt-2 text-meta text-muted-foreground">
-            전체 시장을 선택해도 즐겨찾기로 저장할 수 있어요.
-          </p>
         </section>
 
         {/* 단위 선택 */}
@@ -192,36 +196,42 @@ function WatchlistAddPage() {
         </section>
 
         {/* 미리보기 */}
-        {cropSelected && quote && (
+        {cropSelected && (
           <section className="rounded-2xl border border-border bg-background p-4">
             <div className="mb-2 text-caption font-semibold text-muted-foreground">
               현재가 미리보기 ({unit} 기준)
             </div>
             <div className="flex items-end justify-between gap-3">
               <div className="font-data text-display font-bold leading-none tabular-nums text-foreground">
-                {quote.price.toLocaleString()}
+                {formatPrice(quote?.unitPrice)}
                 <span className="ml-1 text-caption font-medium text-muted-foreground">
                   원 / {unit}
                 </span>
               </div>
-              <span
-                className={cn(
-                  "inline-flex items-center whitespace-nowrap rounded-md px-2 py-1 text-caption font-bold tabular-nums",
-                  flat
-                    ? "bg-muted text-muted-foreground"
-                    : rising
-                      ? "bg-[#FFE3E3] text-[#E03131]"
-                      : "bg-[#DBE4FF] text-[#1971C2]",
-                )}
-              >
-                {flat
-                  ? "— 0.0%"
-                  : `${rising ? "▲ +" : "▼ "}${quote.prevPct.toFixed(1)}%`}
-              </span>
+              {pct != null && (
+                <span
+                  className={cn(
+                    "inline-flex items-center whitespace-nowrap rounded-md px-2 py-1 text-caption font-bold tabular-nums",
+                    flat
+                      ? "bg-muted text-muted-foreground"
+                      : rising
+                        ? "bg-[#FFE3E3] text-[#E03131]"
+                        : "bg-[#DBE4FF] text-[#1971C2]",
+                  )}
+                >
+                  {flat
+                    ? "— 0.0%"
+                    : `${rising ? "▲ +" : "▼ "}${pct.toFixed(1)}%`}
+                </span>
+              )}
             </div>
-            <p className="mt-2 text-meta text-muted-foreground">
-              {quote.effectiveLabel} · 거래량 {quote.volumeTon.toLocaleString()}t
-            </p>
+            {quote?.tradeDate && (
+              <p className="mt-2 text-meta text-muted-foreground">
+                {korMonthDay(quote.tradeDate)} 거래 기준
+                {pct != null ? " · 직전 거래일 대비" : ""}
+                {quote.volumeTon != null ? ` · 거래량 ${quote.volumeTon.toLocaleString("ko-KR")}t` : ""}
+              </p>
+            )}
           </section>
         )}
       </div>

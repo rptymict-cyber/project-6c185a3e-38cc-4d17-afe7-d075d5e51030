@@ -11,6 +11,9 @@ import { SwipeReorderList, type SRItem } from "@/components/swipe-reorder-list";
 import { useFavoritePriceStore } from "@/features/favorites/favoriteStore";
 import type { FavoritePriceItem } from "@/features/favorites/types";
 import { useMarketFilter } from "@/store/market";
+import { NO_FAVORITE_QUOTE, resolveFavoriteQuote } from "@/features/favorites/favoriteQuote";
+import { repository, useTildaData } from "@/features/prediction/data/source";
+import { formatPrice } from "@/features/prediction/data/calc";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -370,8 +373,25 @@ function FavoriteCardBody({
   const setMarket = useMarketFilter((s) => s.setMarket);
   const setCorp = useMarketFilter((s) => s.setCorp);
   const setUnit = useMarketFilter((s) => s.setUnit);
-  const rising = (item.changeRate ?? 0) >= 0;
-  const flat = Math.abs(item.changeRate ?? 0) < 0.05;
+  // 저장 당시 값이 아니라, 저장 조건으로 지금 조회한 실제 거래 자료만 표시한다
+  const { status: dataStatus, version } = useTildaData();
+  const { cropId, varietyId, marketId, corporationId, originId, grade, unit } = item;
+  const quote = useMemo(() => {
+    if (dataStatus !== "ready") return NO_FAVORITE_QUOTE;
+    return resolveFavoriteQuote(repository, {
+      cropId,
+      marketId,
+      unit,
+      ...(varietyId != null ? { varietyId } : {}),
+      ...(corporationId != null ? { corporationId } : {}),
+      ...(originId != null ? { originId } : {}),
+      ...(grade != null ? { grade } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cropId, varietyId, marketId, corporationId, originId, grade, unit, dataStatus, version]);
+  const pct = quote.changeRate;
+  const rising = (pct ?? 0) >= 0;
+  const flat = Math.abs(pct ?? 0) < 0.05;
 
   const unitLabel = item.unit.replace(/\s*기준\s*$/, "");
 
@@ -391,8 +411,6 @@ function FavoriteCardBody({
     navigate({ to: "/market" });
   };
 
-  const kgPrice = item.kgPrice ?? item.price ?? 0;
-  const unitPrice = item.price ?? 0;
 
   const Inner = (
     <>
@@ -436,15 +454,16 @@ function FavoriteCardBody({
         <div className="min-w-0">
           <div className="flex items-baseline gap-1">
             <span className="font-data text-display font-black leading-none tabular-nums text-foreground">
-              {kgPrice.toLocaleString()}
+              {formatPrice(quote.kgPrice)}
             </span>
             <span className="text-caption font-medium text-muted-foreground">원/kg</span>
           </div>
           <div className="mt-1.5 text-meta text-muted-foreground">
-            {unitLabel} 기준 {unitPrice.toLocaleString()}원
-            {item.totalVolume != null ? ` · 거래량 ${item.totalVolume.toLocaleString()}t` : ""}
+            {unitLabel} 기준 {quote.unitPrice != null ? `${formatPrice(quote.unitPrice)}원` : "—"}
+            {quote.volumeTon != null ? ` · 거래량 ${quote.volumeTon.toLocaleString("ko-KR")}t` : ""}
           </div>
         </div>
+        {pct != null && (
         <div className="flex shrink-0 flex-col items-end gap-1">
           <span
             className={cn(
@@ -452,10 +471,11 @@ function FavoriteCardBody({
               flat ? "text-muted-foreground" : rising ? "text-[#E03131]" : "text-[#1971C2]",
             )}
           >
-            {flat ? "— 0.0%" : `${rising ? "▲ +" : "▼ "}${(item.changeRate ?? 0).toFixed(1)}%`}
+            {flat ? "— 0.0%" : `${rising ? "▲ +" : "▼ "}${pct.toFixed(1)}%`}
           </span>
-          <span className="text-meta text-muted-foreground">전일 대비</span>
+          <span className="text-meta text-muted-foreground">직전 거래일 대비</span>
         </div>
+        )}
       </div>
     </>
   );

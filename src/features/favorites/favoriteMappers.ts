@@ -25,8 +25,9 @@ export function fromMarketQuote(args: {
 }): BaseInput {
   const q = args.quote;
   const kgMatch = args.unit.match(/(\d+(?:\.\d+)?)\s*kg/);
-  const kg = kgMatch ? parseFloat(kgMatch[1]) : 1;
-  const kgPrice = q ? Math.round(q.price / kg) : undefined;
+  // 단위에 kg 무게가 없으면 1kg으로 가정하지 않고 원/kg을 비운다
+  const kg = kgMatch?.[1] ? parseFloat(kgMatch[1]) : null;
+  const kgPrice = q && kg != null && kg > 0 ? Math.round(q.price / kg) : undefined;
   const changePrice =
     q && q.prevPct ? Math.round((q.price * q.prevPct) / 100) : undefined;
   return {
