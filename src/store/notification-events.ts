@@ -7,7 +7,6 @@
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { basisShortLabel } from "@/lib/data-basis";
 
 export type NotificationKind =
   | "target"
@@ -52,64 +51,24 @@ function genId(): string {
   return `evt_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/* ---------- Seed data (migrated from previous hardcoded notifications page) ---------- */
-
 const nowIso = () => new Date().toISOString();
-const minutesAgo = (m: number) =>
-  new Date(Date.now() - m * 60 * 1000).toISOString();
 
-const SEED_EVENTS: NotificationEvent[] = [
-  {
-    id: "seed_onion_swing",
-    kind: "swingUp",
-    title: "양파 가격 급등",
-    body: "가락시장 기준 전일대비 +12.4% 상승했어요.",
-    createdAt: minutesAgo(10),
-    read: false,
-    context: {
-      categoryId: "seasoning",
-      categoryLabel: "양념채소",
-      itemId: "onion",
-      itemLabel: "양파",
-      varietyId: "mid",
-      varietyLabel: "중만생종",
-      marketId: "seoul-garak",
-      marketLabel: "서울가락",
-      corpId: "seoul-cheongkwa",
-      corpLabel: "서울청과",
-      unit: "1kg 기준",
-    },
-  },
-  {
-    id: "seed_cabbage_swing",
-    kind: "swingDown",
-    title: "배추 가격 급락",
-    body: "주요 도매시장 평균 -8.1% 하락했어요.",
-    createdAt: minutesAgo(60),
-    read: false,
-    context: {
-      categoryId: "vegetable",
-      categoryLabel: "채소류",
-      itemId: "cabbage",
-      itemLabel: "배추",
-      varietyId: "fall",
-      varietyLabel: "가을배추",
-      marketId: "seoul-garak",
-      marketLabel: "서울가락",
-      corpId: "seoul-cheongkwa",
-      corpLabel: "서울청과",
-      unit: "10kg 기준",
-    },
-  },
-  {
-    id: "seed_system_update",
-    kind: "system",
-    title: "시세 데이터 업데이트",
-    body: `${basisShortLabel()} 최신 시세가 반영되었습니다.`,
-    createdAt: nowIso(),
-    read: false,
-  },
-];
+/**
+ * 예전에 최초 실행 때 넣던 예시 알림의 ID. 실제 발생 이력이 아니므로 저장소에서 이것만 걸러낸다.
+ * 알림을 실제로 만들어 주는 공급원(발송 엔진)은 아직 없다 — 그동안 목록은 빈 상태로 둔다.
+ */
+const LEGACY_EXAMPLE_EVENT_IDS = new Set([
+  "seed_onion_swing",
+  "seed_cabbage_swing",
+  "seed_system_update",
+]);
+
+/** 저장된 기록에서 알려진 예시 3건만 제외한다. 그 밖의 기록·읽음 상태는 그대로 둔다 */
+export function migrateNotificationEvents(persisted: unknown): { events: NotificationEvent[]; _seeded: boolean } {
+  const p = persisted as { events?: unknown } | null | undefined;
+  const events = Array.isArray(p?.events) ? (p.events as NotificationEvent[]) : [];
+  return { events: events.filter((e) => !LEGACY_EXAMPLE_EVENT_IDS.has(e?.id)), _seeded: true };
+}
 
 /* ---------- Store ---------- */
 
@@ -127,7 +86,7 @@ interface State {
 export const useNotificationEvents = create<State>()(
   persist(
     (set, get) => ({
-      events: SEED_EVENTS,
+      events: [],
       _seeded: true,
 
       getAll: () =>
@@ -161,16 +120,9 @@ export const useNotificationEvents = create<State>()(
     }),
     {
       name: "agdict:notification-events",
-      version: 1,
+      version: 2,
       partialize: (s) => ({ events: s.events, _seeded: s._seeded }),
-      // Ensure existing installs still get the seed once
-      migrate: (persisted: unknown) => {
-        const p = persisted as Partial<State> | undefined;
-        if (!p || !p._seeded) {
-          return { events: SEED_EVENTS, _seeded: true } as Partial<State>;
-        }
-        return p as Partial<State>;
-      },
+      migrate: (persisted: unknown) => migrateNotificationEvents(persisted) as Partial<State>,
     },
   ),
 );

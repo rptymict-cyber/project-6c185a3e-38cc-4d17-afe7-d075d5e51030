@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { MessageSquare, ChevronRight, Bell, Info, Check } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
@@ -12,7 +12,7 @@ import {
   DrawerTrigger,
 } from "@/components/ui/drawer";
 import { supabase } from "@/integrations/supabase/client";
-import { useFeedback } from "@/store/feedback";
+import { sendFeedback, useFeedback } from "@/store/feedback";
 import { openStoreReview } from "@/lib/store-review";
 import { cn } from "@/lib/utils";
 import {
@@ -34,6 +34,15 @@ export const Route = createFileRoute("/settings")({
     ],
   }),
 });
+
+/**
+ * 빌드에서 주입된 버전만 쓴다 (VITE_APP_VERSION). 없으면 '—' — 임의 값을 버전으로 만들지 않는다.
+ * 최신 버전과 비교하는 기능은 없으므로 "최신 버전" 여부도 안내하지 않는다.
+ */
+const APP_VERSION: string | null = (() => {
+  const v: unknown = import.meta.env["VITE_APP_VERSION"];
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+})();
 
 function SettingsPage() {
   return (
@@ -68,12 +77,9 @@ function SettingsPage() {
               <div className="text-body font-semibold text-foreground">
                 버전 정보
               </div>
-              <div className="text-meta text-muted-foreground">
-                최신 버전을 사용 중입니다
-              </div>
             </div>
             <span className="font-data text-body text-muted-foreground">
-              v0.1.0 Beta
+              {APP_VERSION ?? "—"}
             </span>
           </div>
         </div>
@@ -268,32 +274,45 @@ function FeedbackSheet({ onClose }: { onClose: () => void }) {
 
   const canSubmit = sentiment !== null && !submitting;
 
+  const sendingRef = useRef(false);
+
   const submit = async () => {
-    if (!canSubmit || sentiment === null) return;
+    // 상태 반영 전의 연속 클릭도 한 번만 보낸다
+    if (!canSubmit || sentiment === null || sendingRef.current) return;
+    sendingRef.current = true;
     setSubmitting(true);
     const trimmed = text.trim();
     const message = JSON.stringify({
       tags: chips,
       text: trimmed,
     });
-    const { error } = await supabase.from("feedback").insert({
-      kind: "sentiment",
-      rating: sentiment,
-      message,
-      tags: chips,
-    });
-    if (error) {
+    let accepted = false;
+    try {
+      accepted = await sendFeedback(
+        () =>
+          supabase.from("feedback").insert({
+            kind: "sentiment",
+            rating: sentiment,
+            message,
+            tags: chips,
+          }),
+        () =>
+          addLocal({
+            kind: "sentiment",
+            rating: sentiment,
+            tags: chips,
+            text: trimmed,
+          }),
+      );
+    } finally {
+      sendingRef.current = false;
       setSubmitting(false);
+    }
+    if (!accepted) {
+      // 입력값과 시트는 그대로 두어 다시 시도할 수 있게 한다
       toast("전송에 실패했어요. 잠시 후 다시 시도해 주세요");
       return;
     }
-    addLocal({
-      kind: "sentiment",
-      rating: sentiment,
-      tags: chips,
-      text: trimmed,
-    });
-    setSubmitting(false);
     const positive = sentiment >= 4;
     if (positive) {
       setThanks({ positive: true, rating: sentiment });

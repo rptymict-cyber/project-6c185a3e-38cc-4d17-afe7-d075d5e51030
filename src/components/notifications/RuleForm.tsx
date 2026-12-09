@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { DetailHeader } from "@/components/detail-header";
 import { Switch } from "@/components/ui/switch";
-import { getMarketQuote } from "@/lib/mock/market-analysis";
+import { repository, useTildaData } from "@/features/prediction/data/source";
+import { alertRuleUnitPrice, formatWonInt } from "@/components/notifications/ruleQuote";
 import { useAlerts, type PriceAlertRule } from "@/store/alerts";
 import { cn } from "@/lib/utils";
 import { useBackTo } from "@/hooks/useBackTo";
@@ -45,13 +46,14 @@ export function RuleForm({
   const [volumeThreshold] = useState<number>(seed.volumeThreshold || 30);
   const [auctionStart, setAuctionStart] = useState<boolean>(seed.auctionStart);
 
-  const quote = getMarketQuote({
-    itemId: seed.varietyId,
-    varietyId: seed.varietyId,
-    marketId: seed.marketId,
-    unit: seed.unit,
-    date: new Date().toISOString().slice(0, 10),
-  });
+  // 현재가: 규칙 조건 그대로 틸다 실제 거래 자료를 조회한다. 로딩·실패·자료 없음은 null → '—'
+  const { status: dataStatus, version } = useTildaData();
+  const { itemId, varietyId, marketId, corpId, unit } = seed;
+  const currentPrice = useMemo(() => {
+    if (dataStatus !== "ready") return null;
+    return alertRuleUnitPrice(repository, { itemId, varietyId, marketId, corpId, unit });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemId, varietyId, marketId, corpId, unit, dataStatus, version]);
 
   const handleSave = () => {
     const parsedAbove = targetAbove.trim() ? Number(targetAbove) : null;
@@ -111,7 +113,7 @@ export function RuleForm({
           <div className="shrink-0 text-right">
             <div className="text-meta text-[#868E96]">현재가</div>
             <div className="font-data text-subtitle font-bold text-[#E03131]">
-              {quote.price.toLocaleString()}원
+              {formatWonInt(currentPrice)}
             </div>
           </div>
         </div>

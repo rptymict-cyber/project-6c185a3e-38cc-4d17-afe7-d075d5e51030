@@ -110,3 +110,4 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 
 - 즐겨찾기 가격·등락·거래량은 `src/features/favorites/favoriteQuote.ts`의 `resolveFavoriteQuote`만 쓴다 — 저장값·예시값이 최신 시세로 보이지 않게, ID 대응표를 한 곳에 두기 위해.
 - 통계 수치는 `src/features/statistics/statsData.ts`의 `buildStatsView`만 쓴다 — 근거 없는 집계·비교를 한 곳에서 비우기 위해.
+- 알림 현재가는 `notifications/ruleQuote.ts`만, 의견 전송은 `store/feedback.ts`의 `sendFeedback`만 쓰고 저장소를 예시 항목으로 초기화하지 않는다 — 예시가 실제 시세·이력·접수로 보이지 않게.

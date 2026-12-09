@@ -29,7 +29,7 @@ const items: GuideItem[] = [
   {
     Icon: Database,
     title: "데이터 출처",
-    body: "KAMIS 및 aT 농산물유통정보에서 제공하는 도매시장 경매 데이터를 기반으로 합니다.",
+    body: "AI 시세 예측과 연결된 실제 시세는 틸다 제공 자료를 사용하며, 공공 보고서는 각 발행 기관의 자료를 확인할 수 있어요.",
   },
   {
     Icon: Clock,
@@ -39,12 +39,12 @@ const items: GuideItem[] = [
   {
     Icon: Scale,
     title: "가격 단위",
-    body: "가격은 kg 기준으로 환산해 표시하는 것을 원칙으로 합니다. 다만 품목 특성에 따라 5kg, 8kg, 10kg, 20kg 등 표준 거래 단위가 함께 사용됩니다.",
+    body: "가격은 원본 거래 단위와 무게를 확인해 원/kg으로 환산해요. 선택 단위 가격은 해당 무게를 기준으로 계산하며, 가격은 정수로, 등락률은 소수점 한 자리로 표시해요.",
   },
   {
     Icon: Gavel,
     title: "경매일 기준 표시",
-    body: "차트와 시세 카드의 날짜는 실제 경매가 이루어진 경매일을 기준으로 하며, 조회일과 다를 수 있습니다.",
+    body: "실제 시세의 거래일과 예측의 기준일·대상일은 서로 달라요. 각 화면에 표시된 기준일을 확인해주세요.",
   },
 ];
 
@@ -62,8 +62,7 @@ function DataGuidePage() {
     >
       <div className="px-4 pb-16 pt-4">
         <p className="mb-4 text-body leading-relaxed text-[#495057]">
-          AGDICT는 KAMIS와 aT의 농산물 유통정보를 기반으로 시세를 제공합니다.
-          아래 기준을 참고하시면 시세를 더 정확하게 이해하실 수 있어요.
+          화면별 데이터 출처와 가격 단위, 기준일을 확인해주세요.
         </p>
         <ul className="grid gap-2.5">
           {items.map((it) => (
@@ -86,7 +85,7 @@ function DataGuidePage() {
           ))}
         </ul>
         <p className="mt-5 text-meta leading-relaxed text-[#868E96]">
-          데이터 제공: KAMIS 농산물유통정보 / aT 한국농수산식품유통공사
+          공공 보고서의 원문 출처는 각 발행 기관을 확인해주세요.
         </p>
       </div>
     </AppShell>
