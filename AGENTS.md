@@ -112,4 +112,4 @@ Claude Code(CLAUDE.md)와 공유하는 단일 소스이므로 내용을 여기�
 
 ## 통계 수치
 
-- 통계 화면의 수치는 `src/features/statistics/statsData.ts`의 `buildStatsView`만 쓴다 — 예시 생성값이 실제 자료처럼 보이지 않게 하고, 근거 없는 집계·비교는 한 곳에서 비워 두기 위해. 품목 대응표는 즐겨찾기의 `CATALOG_TO_TILDA_CROP`을 공유한다.
+- 통계 수치는 `src/features/statistics/statsData.ts`의 `buildStatsView`만 쓴다 — 근거 없는 집계·비교를 한 곳에서 비우기 위해.
