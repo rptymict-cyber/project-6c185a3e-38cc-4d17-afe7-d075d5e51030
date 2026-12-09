@@ -14,8 +14,6 @@ export function StatsTrendChart({
   marketIds: string[];
 }) {
   const series = marketIds.map((id, i) => ({ id, color: PRICE_COLORS[i % PRICE_COLORS.length] }));
-  // 점이 많으면(일별 자료 전체 범위) 점·막대가 서로 덮이지 않게 점은 숨기고 막대 폭은 자동으로 둔다
-  const dense = points.length > 40;
   return (
     <div className="w-full">
       <div className="relative h-[260px] w-full">
@@ -33,10 +31,10 @@ export function StatsTrendChart({
             <YAxis yAxisId="v" orientation="right" tick={{ fontSize: 12, fill: AXIS_LABEL }} axisLine={false} tickLine={false} width={30}
                    tickFormatter={(v: number) => `${Number(v.toFixed(1))}t`} />
             <Tooltip content={<TrendTooltip series={series} />} cursor={{ stroke: "#3A8A3A", strokeDasharray: "3 3" }} />
-            <Bar yAxisId="v" dataKey="volume" fill={VOLUME_BAR} {...(dense ? {} : { barSize: 10 })} radius={[2, 2, 0, 0]} name="거래량" />
+            <Bar yAxisId="v" dataKey="volume" fill={VOLUME_BAR} barSize={10} radius={[2, 2, 0, 0]} name="거래량" />
             {series.map((s) => (
-              <Line key={s.id} yAxisId="p" type="monotone" dataKey={s.id} stroke={s.color} strokeWidth={dense ? 1.6 : 2.4}
-                    dot={dense ? false : { r: 2.6, strokeWidth: 0, fill: s.color }} activeDot={{ r: 3.8 }} name={s.id} isAnimationActive={false} />
+              <Line key={s.id} yAxisId="p" type="monotone" dataKey={s.id} stroke={s.color} strokeWidth={2.4}
+                    dot={{ r: 2.6, strokeWidth: 0, fill: s.color }} activeDot={{ r: 3.8 }} name={s.id} isAnimationActive={false} />
             ))}
           </ComposedChart>
         </ResponsiveContainer>
