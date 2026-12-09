@@ -12,14 +12,27 @@ import { buildRecentPrice } from "@/features/prediction/data/recentPrice";
 import type { PredictionRepository } from "@/features/prediction/data/repository";
 import type { FavoriteCondition } from "./types";
 
-/** 앱 카탈로그 품목 ID → 틸다 crop_id (품목 단위로 1:1 대조한 것만) */
-export const CATALOG_ITEM_TO_TILDA_CROP: Record<string, string> = {
-  "0601": LEGACY_CROP_ID["apple"]!, // 과실류 사과
-  "1001": LEGACY_CROP_ID["cabbage"]!, // 배추
-  "1101": LEGACY_CROP_ID["radish"]!, // 무
-  "1201": LEGACY_CROP_ID["onion"]!, // 양파
-  "1209": LEGACY_CROP_ID["garlic"]!, // 마늘
+/**
+ * 앱 카탈로그 → 틸다 crop_id 명시 대응표 (2026-12-09 사용자 확정). 이름 비교로 넓히지 않는다.
+ * varietyId: null이면 품목 전체(전체 품종)가 틸다 품목 범위와 같다는 뜻이고,
+ * 값이 있으면 그 품종 하나만 틸다 품목 범위와 같다는 뜻이다.
+ * 틸다 마늘은 깐마늘 기준이라, 앱의 마늘 전체·통마늘·다른 깐마늘 세부 품종과는 연결하지 않는다.
+ */
+export const CATALOG_TO_TILDA_CROP: Record<string, { cropId: string; varietyId: string | null }> = {
+  "0601": { cropId: LEGACY_CROP_ID["apple"]!, varietyId: null }, // 과실류 사과
+  "1001": { cropId: LEGACY_CROP_ID["cabbage"]!, varietyId: null }, // 배추
+  "1101": { cropId: LEGACY_CROP_ID["radish"]!, varietyId: null }, // 무
+  "1201": { cropId: LEGACY_CROP_ID["onion"]!, varietyId: null }, // 양파
+  "1209": { cropId: LEGACY_CROP_ID["garlic"]!, varietyId: "120906" }, // 마늘 중 깐마늘만
 };
+
+/** 저장 조건의 품목·품종이 틸다 품목 범위와 정확히 같을 때만 crop_id를 돌려준다 */
+function tildaCropIdFor(c: FavoriteCondition): string | null {
+  const link = CATALOG_TO_TILDA_CROP[c.cropId];
+  if (!link) return null;
+  if (link.varietyId == null) return isWholeVariety(c.varietyId) ? link.cropId : null;
+  return c.varietyId === link.varietyId ? link.cropId : null;
+}
 
 export interface FavoriteQuote {
   /** 반올림 전 원/kg */
@@ -58,11 +71,10 @@ function isWholeVariety(varietyId: string | undefined): boolean {
 
 export function resolveFavoriteQuote(repo: PredictionRepository, c: FavoriteCondition): FavoriteQuote {
   // 틸다에 세부 조건별 자료가 없으므로, 세부 조건이 지정된 즐겨찾기는 품목·시장 평균으로 채우지 않는다
-  if (!isWholeVariety(c.varietyId)) return NO_FAVORITE_QUOTE;
   if (c.corporationId != null && c.corporationId !== "all") return NO_FAVORITE_QUOTE;
   if (c.originId != null || c.grade != null) return NO_FAVORITE_QUOTE;
 
-  const cropId = CATALOG_ITEM_TO_TILDA_CROP[c.cropId] ?? LEGACY_CROP_ID[c.cropId];
+  const cropId = tildaCropIdFor(c);
   const marketId = LEGACY_MARKET_ID[c.marketId]; // "all"(전체 시장) 포함, 대응 없는 시장은 연결하지 않음
   if (!cropId || !marketId) return NO_FAVORITE_QUOTE;
 

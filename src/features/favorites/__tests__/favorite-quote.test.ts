@@ -21,14 +21,14 @@ const CASES = [
   ["0601", "사과", "seoul-garak", "서울 가락시장", "10kg 기준"],
   ["1101", "무", "seoul-garak", "서울 가락시장", "20kg 기준"],
   ["1201", "양파", "busan-eomgung", "부산 엄궁시장", "5kg 기준"],
-  ["1209", "마늘", "seoul-garak", "서울 가락시장", "1kg 기준"],
+  ["1209", "마늘", "seoul-garak", "서울 가락시장", "1kg 기준", "120906"],
 ] as const;
 
 describe("즐겨찾기 시세: 틸다 실제 거래 자료", () => {
-  for (const [itemId, cropName, marketId, marketName, unit] of CASES) {
+  for (const [itemId, cropName, marketId, marketName, unit, variety] of CASES) {
     it(`${cropName} × ${marketName} (${unit}): 원본 가격·무게·거래일과 일치`, () => {
       const { crop, last, prev } = raw(cropName, marketName);
-      const q = resolveFavoriteQuote(repo, { cropId: itemId, varietyId: `${itemId}:ALL`, marketId, unit });
+      const q = resolveFavoriteQuote(repo, { cropId: itemId, varietyId: variety ?? `${itemId}:ALL`, marketId, unit });
       const perKg = last.actual_avg_price! / crop.trade_unit_kg!;
       expect(q.kgPrice).toBe(perKg);
       expect(q.unitPrice).toBe(perKg * favoriteUnitKg(unit)!);
@@ -38,6 +38,14 @@ describe("즐겨찾기 시세: 틸다 실제 거래 자료", () => {
       expect(q.volumeTon).toBe(last.trade_volume_kg! / 1000);
     });
   }
+
+  it("틸다 마늘은 깐마늘 기준: 마늘 전체·다른 품종·예전 품목 ID와는 연결하지 않는다", () => {
+    const base = { cropId: "1209", marketId: "seoul-garak", unit: "1kg 기준" };
+    for (const varietyId of ["1209:ALL", "ALL", undefined, "120901", "120941", "120916"]) {
+      expect(resolveFavoriteQuote(repo, { ...base, varietyId })).toEqual(NO_FAVORITE_QUOTE);
+    }
+    expect(resolveFavoriteQuote(repo, { cropId: "garlic", marketId: "seoul-garak", unit: "1kg 기준" })).toEqual(NO_FAVORITE_QUOTE);
+  });
 
   it("전체 시장은 서울가락 등 다른 시장 값으로 채우지 않는다", () => {
     expect(resolveFavoriteQuote(repo, { cropId: "0601", varietyId: "0601:ALL", marketId: "all", unit: "10kg 기준" })).toEqual(NO_FAVORITE_QUOTE);
